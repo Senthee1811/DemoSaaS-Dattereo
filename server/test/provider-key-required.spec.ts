@@ -30,6 +30,6 @@ describe('POST /api/v1/keys (type PROVIDER) requires a key', () => {
   it('a real key is stored, trimmed', async () => {
     const { service, controller } = setup();
     await controller.handleCreateKey({ ...base, plainKey: '  sk-real  ' } as any, user);
-    expect(service.storeProviderKey).toHaveBeenCalledWith(expect.objectContaining({ plainKey: 'sk-real', provider: 'OPENAI' }), 'o1');
+    expect(service.storeProviderKey).toHaveBeenCalledWith(expect.objectContaining({ plainKey: 'sk-real', provider: 'OPENAI' }), 'o1', 'a@b.co');
   });
 });

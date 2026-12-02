@@ -1,0 +1,13 @@
+{
+  "id": "P017",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "I've watched my AI bill triple in three months with zero visibility into which client or project was burning it, so per-project budget caps that block a call before it fires instead of just reporting it after is exactly the thing that would've saved me last quarter. It's free right now so there's basically no downside to trying it on a side project.",
+  "objection": "You want me to route every single AI call, with my own provider keys attached, through a startup that admits its security and audit hardening isn't done yet. If that gateway gets breached or just goes down, I'm not just out some money, I'm exposed on every provider at once, and 'in progress' isn't something I can show a client who wants an audit trail.",
+  "would_change_my_mind": "Finish the security/audit hardening and ship SSE streaming, so I can actually run it in front of real production traffic instead of a side project, and show me you can survive long enough that Portkey or Vercel don't just clone the budget-enforcement feature and bundle it for free.",
+  "price_too_cheap": 5,
+  "price_cheap": 19,
+  "price_expensive": 49,
+  "price_too_expensive": 99
+}

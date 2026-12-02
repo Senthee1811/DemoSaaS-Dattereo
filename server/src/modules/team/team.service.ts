@@ -25,6 +25,17 @@ export class TeamService {
     private readonly emailService: EmailService,
   ) {}
 
+  /** Fire-and-forget: a logging failure (or a test double missing `auditLog`) must never block the real action. */
+  private writeAudit(data: { orgId: string; actor: string; action: string; metadata: unknown }) {
+    try {
+      this.prisma.auditLog
+        .create({ data: { ...data, metadata: JSON.stringify(data.metadata) } })
+        .catch((e: any) => this.logger.error(`AUDIT WRITE FAILED for ${data.action}: ${e?.message}`));
+    } catch (e: any) {
+      this.logger.error(`AUDIT WRITE FAILED for ${data.action}: ${e?.message}`);
+    }
+  }
+
   async listMembers(orgId: string) {
     const org = await this.prisma.organization.findUnique({
       where: { id: orgId },
@@ -113,6 +124,7 @@ export class TeamService {
     }
 
     this.logger.log(`Member ${user.id} invited into organization ${actor.orgId} by ${actor.id}`);
+    this.writeAudit({ orgId: actor.orgId, actor: actor.email, action: 'team.member.invited', metadata: { invitedUserId: user.id, email: user.email, role } });
 
     return {
       user,
@@ -143,6 +155,8 @@ export class TeamService {
       data: { role },
       select: { id: true, name: true, email: true, role: true },
     });
+
+    this.writeAudit({ orgId: actor.orgId, actor: actor.email, action: 'team.member.role_changed', metadata: { targetUserId: target.id, fromRole: target.role, toRole: role } });
 
     return { user: updated };
   }

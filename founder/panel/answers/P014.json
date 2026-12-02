@@ -1,0 +1,13 @@
+{
+  "id": "P014",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "quality",
+  "reason": "Our clients' apps are in production and a chunk of them stream responses, so a gateway that doesn't support SSE yet just can't sit in front of our real traffic. The per-project budgets and per-client cost breakout are exactly the pain I have, but I can't route the calls that actually matter through it.",
+  "objection": "No streaming support means I'd have to carve out which calls go through SpendGuard and which don't, and the security/audit hardening isn't done either, which matters when I'm handling client API keys and client data.",
+  "would_change_my_mind": "Ship SSE streaming support and finish the security/audit hardening, then I'd sign up for the beta since the per-client budget enforcement solves a real problem for us.",
+  "price_too_cheap": 9,
+  "price_cheap": 29,
+  "price_expensive": 79,
+  "price_too_expensive": 199
+}

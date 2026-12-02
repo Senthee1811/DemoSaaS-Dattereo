@@ -33,7 +33,7 @@ export class KeysController {
       if (body.expiresAt && new Date(body.expiresAt).getTime() <= Date.now()) {
         throw new BadRequestException('expiresAt must be in the future');
       }
-      return this.keysService.generateGatewayKey(body, user.orgId);
+      return this.keysService.generateGatewayKey(body, user.orgId, user.email);
     }
     if (body?.type && body.type !== 'PROVIDER') {
       throw new BadRequestException(`Unsupported key type '${body.type}'. Use PROVIDER or GATEWAY.`);
@@ -49,6 +49,7 @@ export class KeysController {
     return this.keysService.storeProviderKey(
       { projectId: body.projectId, provider: body.provider, keyName: body.keyName, plainKey },
       user.orgId,
+      user.email,
     );
   }
 
@@ -64,6 +65,6 @@ export class KeysController {
     if (type !== undefined && type !== 'PROVIDER' && type !== 'GATEWAY') {
       throw new BadRequestException('type must be PROVIDER or GATEWAY');
     }
-    return this.keysService.revokeKey(id, type || 'PROVIDER', user.orgId);
+    return this.keysService.revokeKey(id, type || 'PROVIDER', user.orgId, user.email);
   }
 }

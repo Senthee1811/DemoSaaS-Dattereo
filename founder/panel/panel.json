@@ -1,0 +1,89 @@
+{
+ "n": 20,
+ "seed": 27012,
+ "customer": {
+  "business": "SpendGuard AI (B2B SaaS: an AI gateway + spend governance product, not a consumer product)",
+  "target": "AI-powered startups, software development agencies, and growing SaaS companies that call multiple AI providers (OpenAI, Anthropic, Gemini, Groq) and have no unified way to see, control, or forecast that spend",
+  "where": "Online — self-serve, invitation-only beta, North America/EU-leaning dev teams",
+  "note_on_income_field": "This is a B2B buyer, so 'income' below is reinterpreted as the segment's own monthly AI/LLM provider spend (the budget this buyer controls) rather than a personal salary — the economically relevant number for a willingness-to-pay test here.",
+  "segments": [
+   {
+    "name": "AI-powered startup (product built around LLM calls)",
+    "share": 0.4,
+    "income": [
+     200,
+     8000
+    ]
+   },
+   {
+    "name": "Software development agency (builds AI features for multiple clients)",
+    "share": 0.3,
+    "income": [
+     500,
+     5000
+    ]
+   },
+   {
+    "name": "Growing SaaS company (adding AI features to an existing product)",
+    "share": 0.3,
+    "income": [
+     1000,
+     15000
+    ]
+   }
+  ],
+  "behaviours": [
+   {
+    "name": "Already burned once",
+    "share": 0.22,
+    "how": "Got a surprise provider bill at least once; now checks spend obsessively."
+   },
+   {
+    "name": "DIY tinkerer",
+    "share": 0.2,
+    "how": "Already hand-built a wrapper script or spreadsheet for this; skeptical of paying for what they built."
+   },
+   {
+    "name": "Compliance-driven",
+    "share": 0.13,
+    "how": "Needs an audit trail for SOC2 or client/security questionnaires."
+   },
+   {
+    "name": "Security-first skeptic",
+    "share": 0.13,
+    "how": "Won't route production provider keys through an unproven vendor without a security track record."
+   },
+   {
+    "name": "Scaling faster than headcount",
+    "share": 0.1,
+    "how": "AI spend has grown much faster than the team that's supposed to be watching it."
+   },
+   {
+    "name": "Agency re-biller",
+    "share": 0.12,
+    "how": "Must invoice some clients for their share of AI usage, at least some of the time."
+   },
+   {
+    "name": "Hands-off adopter",
+    "share": 0.1,
+    "how": "Will adopt whatever a teammate or a popular blog post recommends, with little due diligence."
+   }
+  ],
+  "objections": [
+   "You want me to route production AI traffic through an unproven beta product — what happens if your gateway goes down or gets compromised?",
+   "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+   "I can already get cost tracking for free or cheap (LiteLLM is open-source; my cloud FinOps tool claims to cover this too) — why pay for a separate product?",
+   "There's no case study or proof this saves real money yet — it's an invite-only beta with no track record.",
+   "If this works, what stops a bigger player (Portkey, Vercel) from shipping the same thing and undercutting you?",
+   "BYOK still means I'm trusting you with my API keys in the request path — that's the scariest part of this pitch, not the price.",
+   "We don't have an AI-spend problem severe enough yet to justify adopting a new tool right now."
+  ],
+  "habits": [
+   "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped",
+   "you've already hand-rolled a spreadsheet that tries to track or split API costs",
+   "you've watched your AI bill triple in three months as usage grew faster than anyone budgeted for",
+   "you've had at least one provider key leak, get shared insecurely, or get misused by a teammate before"
+  ]
+ },
+ "pitch": "# The pitch every buyer sees\n\nSpendGuard AI is a gateway you put in front of OpenAI, Anthropic, Gemini, and Groq — you point\nyour app's AI calls at it instead of calling providers directly.\n\nYou keep and use your own provider API keys (BYOK): SpendGuard doesn't charge for the AI usage\nitself, you still pay OpenAI/Anthropic/etc. directly.\n\nEvery call is attributed to the project or client it came from, with usage and cost broken out\nper project, so you can invoice a client accurately for their share. A budget limit set per\nproject is enforced before a call goes out, not just reported afterward.\n\nIt's currently a free, invitation-only closed beta — no subscription price is set yet.\n\nHonest gaps right now: streaming responses (SSE) aren't supported yet, and some security/audit\nhardening work is still in progress — so it isn't recommended today for an app whose production\ntraffic streams responses, or that needs a completed compliance audit trail.\n\nYou'd get it by invitation: sign up, connect your provider keys, and point your app's AI calls at\nthe gateway URL."
+}

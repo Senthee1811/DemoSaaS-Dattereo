@@ -3,9 +3,12 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, AuthenticatedUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
 import { NotificationsService } from './notifications.service';
+import { MarkReadDto, RotateSecretDto } from './notifications.dto';
 
-// Bodies are plain interfaces on purpose: the global ValidationPipe uses `whitelist: true`, which would strip every
-// property of an undecorated DTO class. The service validates explicitly.
+// create/update bodies stay plain interfaces: `config` is a genuinely polymorphic bag (Slack vs.
+// webhook vs. email each shape it differently), so the service validates it explicitly per type —
+// same reasoning as the gateway's chat-completion body. rotate/markRead have no such excuse: their
+// shapes are fully known, so they use real `class-validator` DTOs (see notifications.dto.ts).
 interface CreateChannelBody { type?: string; name?: string; eventTypes?: string[]; config?: Record<string, unknown> }
 interface UpdateChannelBody { name?: string; enabled?: boolean; eventTypes?: string[] }
 
@@ -50,8 +53,8 @@ export class NotificationsController {
   @Post('channels/:id/rotate-secret')
   @Roles('OWNER', 'ADMIN')
   @ApiOperation({ summary: 'Rotate the signing secret. The previous secret keeps verifying for a grace window unless immediate=true' })
-  rotate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: { immediate?: boolean; graceHours?: number }) {
-    return this.service.rotateSecret(user.orgId, id, { immediate: body?.immediate === true, graceHours: body?.graceHours }, user.id);
+  rotate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: RotateSecretDto) {
+    return this.service.rotateSecret(user.orgId, id, { immediate: body.immediate === true, graceHours: body.graceHours }, user.id);
   }
 
   @Post('channels/:id/test')
@@ -94,7 +97,7 @@ export class NotificationsController {
   }
 
   @Post('inbox/read')
-  markRead(@CurrentUser() user: AuthenticatedUser, @Body() body: { ids?: string[] }) {
-    return this.service.markRead(user.orgId, Array.isArray(body?.ids) ? body.ids.slice(0, 200).map(String) : undefined);
+  markRead(@CurrentUser() user: AuthenticatedUser, @Body() body: MarkReadDto) {
+    return this.service.markRead(user.orgId, body.ids);
   }
 }

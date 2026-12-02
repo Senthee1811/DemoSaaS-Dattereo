@@ -15,7 +15,7 @@ export const TOKENS = {
     surfaceMuted: '#F3F3F0',
     textPrimary: '#18191B',
     textSecondary: '#5F6368',
-    textMuted: '#80868B',
+    textMuted: '#6B7280',
     borderColor: '#E4E4E0',
 
     success: '#0D9488',
@@ -35,6 +35,14 @@ export const TOKENS = {
     },
   },
 } as const;
+
+/**
+ * Restrained frosted-glass treatment for floating/sticky chrome only — sticky header, dropdown
+ * menus, dialogs, the mobile nav drawer. Never applied to content cards (see DESIGN.md
+ * Anti-AI-Slop Governance §5a). Translucent surface + blur degrade to a plain `bg-surface/80`
+ * tint where `backdrop-filter` isn't supported, which stays readable on its own.
+ */
+export const GLASS_PANEL = 'bg-surface/80 backdrop-blur-xl backdrop-saturate-150';
 
 /**
  * Chart colour for a model: the shades of the provider whose model ids it matches (see

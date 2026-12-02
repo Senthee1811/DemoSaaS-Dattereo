@@ -1,0 +1,13 @@
+{
+  "id": "P016",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "My app streams responses to users and this doesn't support streaming yet, so putting it in front of production traffic would break the UX on day one. On top of that, routing my provider keys through a gateway that admits its security/audit hardening isn't finished is a hard no until there's a track record.",
+  "objection": "No streaming support means it can't sit in front of my actual production calls, and 'security hardening still in progress' is exactly the phrase that makes me not want to hand over my OpenAI/Anthropic keys.",
+  "would_change_my_mind": "Shipped SSE streaming support plus a completed third-party security/audit review I can actually read, maybe tested first on a non-production side project before I'd trust it with live traffic.",
+  "price_too_cheap": 0,
+  "price_cheap": 15,
+  "price_expensive": 60,
+  "price_too_expensive": 150
+}

@@ -9,6 +9,7 @@
 import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
+import { GLASS_PANEL } from '@/lib/tokens';
 
 const cn = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' ');
 
@@ -47,7 +48,8 @@ export const SelectContent = React.forwardRef<
       position={position}
       sideOffset={6}
       className={cn(
-        'relative z-[70] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-menu border border-line bg-surface text-fg shadow-xl',
+        'relative z-[70] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-menu border border-line text-fg shadow-xl',
+        GLASS_PANEL,
         // Never taller than the space the browser has left; the viewport below scrolls
         'max-h-[var(--radix-select-content-available-height)]',
         className,

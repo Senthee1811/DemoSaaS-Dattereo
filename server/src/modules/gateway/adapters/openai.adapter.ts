@@ -3,7 +3,7 @@ import { ProviderAdapter, GatewayChatRequest, AdapterExecutionResult } from './p
 import { PricingService } from '@/modules/pricing/pricing.service';
 import { resolveProviderKey } from './provider-key.util';
 import { postProviderJson } from './provider-http';
-import { buildOpenAiCompatibleBody, parseOpenAiCompatibleResponse } from './openai-compatible';
+import { buildOpenAiCompatibleBody, executeOpenAiCompatibleStream, parseOpenAiCompatibleResponse } from './openai-compatible';
 
 @Injectable()
 export class OpenAIAdapter implements ProviderAdapter {
@@ -27,5 +27,19 @@ export class OpenAIAdapter implements ProviderAdapter {
     });
 
     return parseOpenAiCompatibleResponse(data, (t) => this.pricingService.estimateTokens(t), promptEstimate);
+  }
+
+  async executeStream(req: GatewayChatRequest, decryptedApiKey: string | undefined, onDelta: (text: string) => void, signal: AbortSignal) {
+    const effectiveKey = resolveProviderKey('OpenAI', decryptedApiKey, 'OPENAI_API_KEY', (k) => k.startsWith('sk-') && !k.includes('demo'));
+    const promptEstimate = this.pricingService.estimateTokens(req.messages.map((m) => m.content).join(' '));
+    const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+    return executeOpenAiCompatibleStream(
+      req,
+      { providerLabel: 'OpenAI', url: `${baseUrl}/chat/completions`, headers: { Authorization: `Bearer ${effectiveKey}` }, apiKey: effectiveKey, forOpenAi: true },
+      onDelta,
+      signal,
+      (t) => this.pricingService.estimateTokens(t),
+      promptEstimate,
+    );
   }
 }

@@ -14,7 +14,7 @@ export interface ChartTheme {
 }
 
 const LIGHT: ChartTheme = {
-  axis: '#80868B',
+  axis: '#6B7280',
   grid: '#ECECE8',
   line: '#E4E4E0',
   tooltipBg: '#FFFFFF',

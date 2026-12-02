@@ -16,6 +16,8 @@ export interface AppConfig {
     refreshExpiration: string;
   };
   encryptionMasterKey: string;
+  /** Retired master keys, newest first — decrypt-only, so rotating the current key doesn't brick old rows. */
+  encryptionMasterKeyPrevious: string[];
   gateway: {
     failClosedOnError: boolean;
     timeoutMs: number;
@@ -117,6 +119,10 @@ export default (): AppConfig => {
       refreshExpiration: process.env.JWT_REFRESH_EXPIRATION || '7d',
     },
     encryptionMasterKey: process.env.ENCRYPTION_MASTER_KEY!,
+    encryptionMasterKeyPrevious: (process.env.ENCRYPTION_MASTER_KEY_PREVIOUS || '')
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean),
     gateway: {
       failClosedOnError: process.env.GATEWAY_FAIL_CLOSED_ON_ERROR !== 'false',
       timeoutMs: parseInt(process.env.GATEWAY_PROXY_TIMEOUT_MS || '60000', 10),

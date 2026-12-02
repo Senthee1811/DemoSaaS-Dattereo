@@ -231,7 +231,7 @@ describe('cross-tenant isolation at the gateway', () => {
     const encryption: any = { hashToken: (t: string) => `hash(${t})` };
     const auth: any = { verifyAccessToken: jest.fn(async (t: string) => (t === 'jwt-org-a' ? { id: 'user-a', orgId: 'org-a' } : null)) };
     const redis: any = { getClient: () => null };
-    const controller = new GatewayController({ processChatCompletion } as any, prisma, encryption, pricing, redis, auth);
+    const controller = new GatewayController({ processChatCompletion } as any, prisma, encryption, pricing, redis, auth, { assertEntitled: async () => {} } as any);
     return { controller, processChatCompletion, prisma };
   };
   const res = () => {

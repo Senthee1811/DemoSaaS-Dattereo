@@ -20,11 +20,14 @@ import { classifyAttempt } from './attempt-classification';
 import { ESTIMATOR_VERSION, estimateChatTokens } from '@/modules/pricing/token-estimator';
 import { ANOMALY_QUEUE, DETECT_ANOMALY_JOB, DETECT_ANOMALY_JOB_OPTS, AnomalyJob } from '@/modules/anomaly/anomaly.queue';
 import { EncryptionService } from '@/modules/encryption/encryption.service';
+import { Response } from 'express';
 import { OpenAIAdapter } from './adapters/openai.adapter';
 import { AnthropicAdapter } from './adapters/anthropic.adapter';
 import { GeminiAdapter } from './adapters/gemini.adapter';
 import { GroqAdapter } from './adapters/groq.adapter';
-import { GatewayChatRequest } from './adapters/provider.adapter.interface';
+import { GatewayChatRequest, AdapterExecutionResult, ProviderAdapter } from './adapters/provider.adapter.interface';
+import { BudgetHold } from '@/modules/budget/budget.service';
+import { writeSseHeaders, writeSseDelta, writeSseDone, writeSseError } from './sse-writer';
 
 @Injectable()
 export class GatewayService {
@@ -186,6 +189,105 @@ export class GatewayService {
 
     this.metrics?.observe('spendguard_provider_duration_ms', Number(process.hrtime.bigint() - providerT0) / 1e6, { provider, outcome: 'ok' });
     const latencyMs = Date.now() - startTime;
+
+    const fin = await this.finalizeCompletion({
+      reqId, startedAt, req, provider, adapterResult, priceRow, promptText, budgetGuard, hold, tpm, estimatedTokens, maxEstimatedCost, estimatorSnapshot, latencyMs,
+    });
+    const { costEstimate, reservedUsd, overrunUsd, reservationHeld, holdExceeded, budgetRemaining } = fin;
+
+    // 8. OpenAI-Compatible Response Structure
+    return {
+      id: `chatcmpl-${reqId}`,
+      object: 'chat.completion',
+      created: Math.floor(startTime / 1000),
+      model: req.model,
+      provider,
+      choices: [
+        {
+          index: 0,
+          message: {
+            role: 'assistant',
+            content: adapterResult.responseText,
+          },
+          // The provider's real stop reason in the OpenAI vocabulary ('length' = cut off by max_tokens,
+          // tokens still billed). Raw value in governance.provider_finish_reason.
+          finish_reason: adapterResult.finishReason ?? 'stop',
+        },
+      ],
+      usage: {
+        prompt_tokens: adapterResult.promptTokens,
+        completion_tokens: adapterResult.completionTokens,
+        total_tokens: adapterResult.totalTokens,
+      },
+      governance: {
+        cost_estimate_usd: costEstimate,
+        latency_ms: latencyMs,
+        // Spike scoring is asynchronous, so at response time the answer is UNKNOWN, not "no".
+        // `is_anomaly` therefore stays in the payload (clients that read it keep working) but is
+        // null = not evaluated yet; `false` would claim a clean result that does not exist yet.
+        // The outcome (clear | anomaly | failed) is on the ledger row / audit log as `anomaly_status`.
+        is_anomaly: null,
+        anomaly_reason: null,
+        anomaly: { status: 'pending' as const, evaluated_at: null, reason: null },
+        project_id: req.projectId,
+        budget_remaining_usd: Number(budgetRemaining.toFixed(2)),
+        fail_closed_active: true,
+        provider_finish_reason: adapterResult.providerFinishReason ?? null,
+        usage_estimated: adapterResult.usageEstimated === true,
+        // confirmed = provider-reported usage; estimated = SpendGuard's own estimate was used for at least one count
+        usage_status: adapterResult.usageEstimated === true ? 'estimated' : 'confirmed',
+        // What was reserved vs what was charged. The cap is enforced on reservations, so an overrun
+        // (cost > reserved) is possible and is reported here instead of being hidden.
+        reservation: {
+          reserved_usd: reservedUsd,
+          actual_usd: costEstimate,
+          overrun_usd: overrunUsd,
+          held: reservationHeld,
+        },
+      },
+      headers: {
+        'X-SpendGuard-Cost': costEstimate.toFixed(6),
+        'X-SpendGuard-Latency': String(latencyMs),
+        'X-SpendGuard-Blocked': 'false',
+        'X-SpendGuard-Anomaly-Status': 'pending',
+        'X-SpendGuard-Reservation-Overrun': overrunUsd.toFixed(6),
+        'X-SpendGuard-Usage': adapterResult.usageEstimated === true ? 'estimated' : 'confirmed',
+      },
+    };
+  }
+
+  private pickAdapter(provider: string): ProviderAdapter {
+    if (provider === 'ANTHROPIC') return this.anthropicAdapter;
+    if (provider === 'GEMINI') return this.geminiAdapter;
+    if (provider === 'GROQ') return this.groqAdapter;
+    return this.openAIAdapter;
+  }
+
+  /**
+   * Steps 4-7 of the request lifecycle (settle the reservation against verified actual usage,
+   * persist the ledger row, enqueue anomaly scoring, check the 80% soft-warning threshold) —
+   * shared verbatim by processChatCompletion and processChatCompletionStream so streaming never
+   * duplicates the financial logic, only how the response is delivered differs.
+   */
+  private async finalizeCompletion(p: {
+    reqId: string;
+    startedAt: Date;
+    req: GatewayChatRequest;
+    provider: string;
+    adapterResult: AdapterExecutionResult;
+    priceRow: any;
+    promptText: string;
+    budgetGuard: any;
+    hold: BudgetHold;
+    tpm: { counterKey: string } | null;
+    estimatedTokens: number;
+    maxEstimatedCost: number;
+    estimatorSnapshot: { estimatedInputTokens: number; reservedInputTokens: number; reservedOutputTokens: number; estimatorVersion: string };
+    /** Captured once, right after the provider call returns — the same value the caller reports to the client. */
+    latencyMs: number;
+  }): Promise<{ costEstimate: number; reservedUsd: number; overrunUsd: number; reservationHeld: boolean; holdExceeded: boolean; budgetRemaining: number }> {
+    const { reqId, startedAt, req, provider, adapterResult, priceRow, promptText, budgetGuard, hold, tpm, estimatedTokens, maxEstimatedCost, estimatorSnapshot, latencyMs } = p;
+
     // Actual cost from provider-reported usage: cached input at the cached rate, reasoning tokens
     // already inside completionTokens (adapters normalise this).
     const costEstimate = computeCost(priceRow, adapterResult.promptTokens, adapterResult.completionTokens, {
@@ -250,65 +352,176 @@ export class GatewayService {
 
     const budgetRemaining = Math.max(0, budgetGuard.budgetMonthly - updatedSpend);
 
-    // 8. OpenAI-Compatible Response Structure
-    return {
-      id: `chatcmpl-${reqId}`,
-      object: 'chat.completion',
-      created: Math.floor(startTime / 1000),
-      model: req.model,
-      provider,
-      choices: [
-        {
-          index: 0,
-          message: {
-            role: 'assistant',
-            content: adapterResult.responseText,
-          },
-          // The provider's real stop reason in the OpenAI vocabulary ('length' = cut off by max_tokens,
-          // tokens still billed). Raw value in governance.provider_finish_reason.
-          finish_reason: adapterResult.finishReason ?? 'stop',
-        },
-      ],
-      usage: {
-        prompt_tokens: adapterResult.promptTokens,
-        completion_tokens: adapterResult.completionTokens,
-        total_tokens: adapterResult.totalTokens,
-      },
-      governance: {
-        cost_estimate_usd: costEstimate,
-        latency_ms: latencyMs,
-        // Spike scoring is asynchronous, so at response time the answer is UNKNOWN, not "no".
-        // `is_anomaly` therefore stays in the payload (clients that read it keep working) but is
-        // null = not evaluated yet; `false` would claim a clean result that does not exist yet.
-        // The outcome (clear | anomaly | failed) is on the ledger row / audit log as `anomaly_status`.
-        is_anomaly: null,
-        anomaly_reason: null,
-        anomaly: { status: 'pending' as const, evaluated_at: null, reason: null },
-        project_id: req.projectId,
-        budget_remaining_usd: Number(budgetRemaining.toFixed(2)),
-        fail_closed_active: true,
-        provider_finish_reason: adapterResult.providerFinishReason ?? null,
-        usage_estimated: adapterResult.usageEstimated === true,
-        // confirmed = provider-reported usage; estimated = SpendGuard's own estimate was used for at least one count
-        usage_status: adapterResult.usageEstimated === true ? 'estimated' : 'confirmed',
-        // What was reserved vs what was charged. The cap is enforced on reservations, so an overrun
-        // (cost > reserved) is possible and is reported here instead of being hidden.
-        reservation: {
-          reserved_usd: reservedUsd,
-          actual_usd: costEstimate,
-          overrun_usd: overrunUsd,
-          held: reservationHeld,
-        },
-      },
-      headers: {
-        'X-SpendGuard-Cost': costEstimate.toFixed(6),
-        'X-SpendGuard-Latency': String(latencyMs),
-        'X-SpendGuard-Blocked': 'false',
-        'X-SpendGuard-Anomaly-Status': 'pending',
-        'X-SpendGuard-Reservation-Overrun': overrunUsd.toFixed(6),
-        'X-SpendGuard-Usage': adapterResult.usageEstimated === true ? 'estimated' : 'confirmed',
-      },
+    return { costEstimate, reservedUsd, overrunUsd, reservationHeld, holdExceeded, budgetRemaining };
+  }
+
+  /**
+   * Streaming counterpart of processChatCompletion. Owns the Express response directly (the
+   * controller hands it over via @Res()) instead of returning a JSON payload: everything through
+   * budget reservation is identical to the non-streaming path (same reservation/entitlement/
+   * pricing checks already ran in the controller before this is called), and it converges back
+   * onto the exact same finalizeCompletion used above, so settlement/persistence genuinely happen
+   * only once per request, on whichever of success/error/disconnect fires first.
+   */
+  async processChatCompletionStream(req: GatewayChatRequest, res: Response): Promise<void> {
+    const startTime = Date.now();
+    const startedAt = new Date(startTime);
+    const reqId = `req_${randomUUID()}`;
+    const provider = this.pricingService.resolveProvider(req.model);
+    const promptText = req.messages.map((m) => m.content).join(' ');
+    const maxTokens = req.maxTokens ?? 1000;
+    const priceRow = this.pricingService.requireModelPrice(req.model);
+    const promptTokens = this.pricingService.estimateReservationTokens(provider, req.messages);
+    const reservedOutputTokens = this.pricingService.reservedOutputTokens(provider, maxTokens);
+    const maxEstimatedCost = computeMaxCost(priceRow, promptTokens, reservedOutputTokens);
+    const estimatorSnapshot = { estimatedInputTokens: estimateChatTokens(req.messages), reservedInputTokens: promptTokens, reservedOutputTokens, estimatorVersion: ESTIMATOR_VERSION };
+
+    const estimatedTokens = promptTokens + reservedOutputTokens;
+    let tpm: { counterKey: string } | null = null;
+    if (req.gatewayKey?.rateLimitTpm) {
+      const admitted = await this.redisService.reserveTpm(req.gatewayKey.id, estimatedTokens, req.gatewayKey.rateLimitTpm);
+      if (admitted && !admitted.allowed) {
+        throw new HttpException(
+          { error: { message: `SpendGuard key token rate limit exceeded: ${req.gatewayKey.rateLimitTpm} tokens per minute (this request may use up to ${estimatedTokens}).`, type: 'rate_limit_exceeded', code: 'tpm_exceeded' } },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      tpm = admitted;
+    }
+    const releaseTpm = () => (tpm ? this.redisService.adjustTpm(tpm.counterKey, -estimatedTokens) : Promise.resolve());
+
+    const budgetGuard = await this.budgetService.reserveCapacity(
+      req.projectId,
+      reqId,
+      maxEstimatedCost,
+      req.gatewayKey ? { id: req.gatewayKey.id, budgetMonthly: req.gatewayKey.budgetMonthly } : undefined,
+    );
+
+    if (!budgetGuard.canProceed) {
+      await releaseTpm();
+      this.logBlockedRequest(reqId, req, provider, budgetGuard).catch((err) => this.logger.warn(`Could not log blocked request: ${err.message}`));
+      const isGovernanceUnavailable = budgetGuard.blockReason?.includes('Governance engine unavailable');
+      const errorCode = isGovernanceUnavailable ? 'governance_unavailable' : (budgetGuard.blockCode ?? 'budget_exceeded');
+      const httpStatus = isGovernanceUnavailable ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.TOO_MANY_REQUESTS;
+      // No SSE response has started yet: a normal HTTP error is still possible and correct here.
+      throw new HttpException(
+        { error: { message: `SpendGuard AI Guardrail: Request blocked. ${budgetGuard.blockReason}`, type: errorCode, code: errorCode, project_id: req.projectId, budget_monthly: budgetGuard.budgetMonthly, current_spend: budgetGuard.currentMonthlySpend } },
+        httpStatus,
+      );
+    }
+
+    const hold = budgetGuard.hold!;
+
+    let decryptedKey: string | undefined;
+    try {
+      const providerKeyRow = await this.prisma.providerApiKey.findFirst({ where: { projectId: req.projectId, provider, isActive: true } });
+      if (providerKeyRow) {
+        decryptedKey = this.encryptionService.decryptApiKey(providerKeyRow.encryptedKey);
+        this.prisma.providerApiKey.update({ where: { id: providerKeyRow.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
+      }
+    } catch (err: any) {
+      this.logger.warn(`Key lookup warning: ${err.message}`);
+    }
+
+    const adapter = this.pickAdapter(provider);
+    if (!adapter.executeStream) {
+      // Shouldn't happen once all four adapters implement it — fails safely (releases, no spend)
+      // rather than silently falling back to a non-streaming call the client didn't ask for.
+      await this.budgetService.releaseHold(hold);
+      await releaseTpm();
+      throw new HttpException({ error: { message: `${provider} does not support streaming.`, type: 'invalid_request_error', code: 'stream_unsupported_provider' } }, HttpStatus.BAD_REQUEST);
+    }
+
+    // Everything above can still produce a normal HTTP error response. From here on the response
+    // commits to 200 + SSE, so no further HttpException may cross this boundary.
+    writeSseHeaders(res);
+
+    const abortController = new AbortController();
+    let clientDisconnected = false;
+    const onClose = () => {
+      clientDisconnected = true;
+      abortController.abort();
     };
+    res.on('close', onClose);
+
+    let accumulatedText = '';
+    const providerT0 = process.hrtime.bigint();
+    let finalResult: AdapterExecutionResult | undefined;
+    let streamError: unknown;
+    try {
+      finalResult = await adapter.executeStream(req, decryptedKey, (text) => {
+        accumulatedText += text;
+        writeSseDelta(res, { reqId, createdAt: Math.floor(startTime / 1000), model: req.model, provider, text });
+      }, abortController.signal);
+    } catch (err) {
+      streamError = err;
+    }
+    res.removeListener('close', onClose);
+
+    this.metrics?.observe('spendguard_provider_duration_ms', Number(process.hrtime.bigint() - providerT0) / 1e6, { provider, outcome: finalResult ? 'ok' : 'error' });
+    const latencyMs = Date.now() - startTime;
+
+    if (!finalResult) {
+      if (accumulatedText === '') {
+        // Nothing was ever generated — no billable usage occurred, provider error or client
+        // disconnect alike. Handle exactly like a non-streaming upstream failure (release, record
+        // the failed attempt), never settle. Only write a response if anyone is still listening.
+        await this.budgetService.releaseHold(hold);
+        await releaseTpm();
+        await this.recordFailedAttempt({ reqId, startedAt, req, provider, estimatedCostUsd: maxEstimatedCost, err: streamError ?? new Error('client disconnected before any content was generated') });
+        if (!clientDisconnected) writeSseError(res, { reqId, message: 'The request failed before any content was generated.', code: 'upstream_provider_error' });
+        try { res.end(); } catch { /* already gone */ }
+        return;
+      }
+
+      // Partial content was generated (provider error mid-stream, or a disconnect after some
+      // output) — there's no confirmed provider usage, so settle on an estimate from what was
+      // actually streamed, the same "usageEstimated" path a non-streaming response omitting
+      // usage already takes. This still goes through the ONE shared settlement path: never
+      // released AND charged, exactly once either way.
+      const estimatedCompletionTokens = estimateChatTokens([{ content: accumulatedText }]);
+      const partialResult: AdapterExecutionResult = {
+        responseText: accumulatedText,
+        promptTokens,
+        completionTokens: estimatedCompletionTokens,
+        totalTokens: promptTokens + estimatedCompletionTokens,
+        isSimulated: false,
+        usageEstimated: true,
+        finishReason: 'stop',
+        providerFinishReason: clientDisconnected ? 'client_disconnected' : 'provider_error',
+      };
+      const fin = await this.finalizeCompletion({ reqId, startedAt, req, provider, adapterResult: partialResult, priceRow, promptText, budgetGuard, hold, tpm, estimatedTokens, maxEstimatedCost, estimatorSnapshot, latencyMs });
+      if (!clientDisconnected) {
+        writeSseError(res, { reqId, message: 'The stream ended before completion; partial usage was recorded.', code: 'upstream_stream_interrupted' });
+        writeSseDone(res, {
+          reqId, createdAt: Math.floor(startTime / 1000), model: req.model, provider, finishReason: 'stop',
+          usage: { prompt_tokens: partialResult.promptTokens, completion_tokens: partialResult.completionTokens, total_tokens: partialResult.totalTokens },
+          governance: { cost_estimate_usd: fin.costEstimate, latency_ms: latencyMs, usage_estimated: true, usage_status: 'estimated', reservation: { reserved_usd: fin.reservedUsd, actual_usd: fin.costEstimate, overrun_usd: fin.overrunUsd, held: fin.reservationHeld } },
+        });
+      }
+      try { res.end(); } catch { /* client already gone */ }
+      return;
+    }
+
+    // Clean completion: finalResult carries the provider's own (or, if it omitted usage,
+    // SpendGuard's estimated) final usage — the exact same shape processChatCompletion settles.
+    if (!finalResult.responseText) finalResult.responseText = accumulatedText;
+    const fin = await this.finalizeCompletion({ reqId, startedAt, req, provider, adapterResult: finalResult, priceRow, promptText, budgetGuard, hold, tpm, estimatedTokens, maxEstimatedCost, estimatorSnapshot, latencyMs });
+    const updatedSpend = budgetGuard.currentMonthlySpend + fin.costEstimate;
+    writeSseDone(res, {
+      reqId, createdAt: Math.floor(startTime / 1000), model: req.model, provider, finishReason: finalResult.finishReason ?? 'stop',
+      usage: { prompt_tokens: finalResult.promptTokens, completion_tokens: finalResult.completionTokens, total_tokens: finalResult.totalTokens },
+      governance: {
+        cost_estimate_usd: fin.costEstimate, latency_ms: latencyMs,
+        provider_finish_reason: finalResult.providerFinishReason ?? null,
+        usage_estimated: finalResult.usageEstimated === true,
+        usage_status: finalResult.usageEstimated === true ? 'estimated' : 'confirmed',
+        project_id: req.projectId,
+        budget_remaining_usd: Number(Math.max(0, budgetGuard.budgetMonthly - updatedSpend).toFixed(2)),
+        reservation: { reserved_usd: fin.reservedUsd, actual_usd: fin.costEstimate, overrun_usd: fin.overrunUsd, held: fin.reservationHeld },
+      },
+    });
+    try { res.end(); } catch { /* client already gone */ }
   }
 
   /** Maps a thrown error to the fields stored on a request attempt. Only short, whitelisted values. */

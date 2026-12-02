@@ -1,0 +1,13 @@
+{
+  "id": "P018",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "My AI spend is already outrunning my team, and the per-project budget cutoff is exactly the headache my spreadsheet can't solve, but routing my actual app traffic through a gateway that admits the security/audit work isn't done and can't even handle streaming yet is too big a risk for something I'd be running in production.",
+  "objection": "No streaming support and unfinished security hardening means I'd be trusting an unproven, invite-only beta with the live calls my product depends on.",
+  "would_change_my_mind": "Ship streaming support and finish the security/audit hardening, then I'd sign up the same week.",
+  "price_too_cheap": 0,
+  "price_cheap": 29,
+  "price_expensive": 99,
+  "price_too_expensive": 250
+}

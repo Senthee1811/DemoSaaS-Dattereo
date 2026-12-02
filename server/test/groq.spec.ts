@@ -232,7 +232,7 @@ describe('8.1/8.6 Groq keys use the same storage and validation as the other pro
     };
     const svc = new KeysService(prisma, encryption, {} as any);
 
-    const res: any = await svc.storeProviderKey({ projectId: base.projectId, provider: 'GROQ', keyName: 'Groq Primary Key', plainKey: 'gsk_secret_value_1234' }, 'o1');
+    const res: any = await svc.storeProviderKey({ projectId: base.projectId, provider: 'GROQ', keyName: 'Groq Primary Key', plainKey: 'gsk_secret_value_1234' }, 'o1', 'actor@example.com');
 
     expect(encryption.encryptApiKey).toHaveBeenCalledWith('gsk_secret_value_1234');
     expect(created[0].provider).toBe('GROQ');

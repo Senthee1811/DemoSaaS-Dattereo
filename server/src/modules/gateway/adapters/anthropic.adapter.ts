@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ProviderAdapter, GatewayChatRequest, AdapterExecutionResult, ChatMessage } from './provider.adapter.interface';
 import { PricingService } from '@/modules/pricing/pricing.service';
 import { resolveProviderKey } from './provider-key.util';
-import { postProviderJson, usageInt, invalidMessagesError } from './provider-http';
+import { postProviderJson, postProviderStream, usageInt, invalidMessagesError } from './provider-http';
 import { finishFromAnthropic } from './finish-reason';
 
 /**
@@ -42,6 +42,43 @@ export function buildAnthropicBody(req: GatewayChatRequest) {
  *   output_tokens is the billed output (thinking included).
  * Normalised so `promptTokens` is the TOTAL input and the cache parts are reported separately.
  */
+interface AnthropicUsageParts {
+  input?: number;
+  output?: number;
+  cacheRead: number;
+  cacheWriteTotal: number;
+  oneHour?: number;
+  fiveMinute?: number;
+}
+
+/** Shared by the non-streaming parser and the stream accumulator: both end up with the same raw numbers, just gathered differently (one blob vs. several SSE events). */
+function buildAnthropicResult(
+  responseText: string,
+  u: AnthropicUsageParts,
+  estimate: (text: string) => number,
+  promptEstimate: number,
+  stopReasonRaw: unknown,
+): AdapterExecutionResult {
+  // Prefer the TTL breakdown; if absent, the documented default TTL is 5 minutes.
+  const write1h = u.oneHour ?? 0;
+  const write5m = u.fiveMinute ?? Math.max(0, u.cacheWriteTotal - write1h);
+
+  const promptTokens = u.input === undefined ? promptEstimate : u.input + u.cacheRead + write5m + write1h;
+  const completionTokens = u.output ?? estimate(responseText);
+
+  return {
+    responseText,
+    promptTokens,
+    completionTokens,
+    totalTokens: promptTokens + completionTokens,
+    isSimulated: false,
+    cachedPromptTokens: u.cacheRead > 0 ? u.cacheRead : undefined,
+    cacheWriteTokens: write5m + write1h > 0 ? { fiveMinute: write5m, oneHour: write1h } : undefined,
+    usageEstimated: u.input === undefined || u.output === undefined,
+    ...finishFromAnthropic(stopReasonRaw),
+  };
+}
+
 export function parseAnthropicResponse(
   data: any,
   estimate: (text: string) => number,
@@ -56,30 +93,76 @@ export function parseAnthropicResponse(
     : '';
 
   const usage = data?.usage;
-  const input = usageInt(usage?.input_tokens);
-  const output = usageInt(usage?.output_tokens);
-  const cacheRead = usageInt(usage?.cache_read_input_tokens) ?? 0;
-  const cacheWriteTotal = usageInt(usage?.cache_creation_input_tokens) ?? 0;
-  const oneHour = usageInt(usage?.cache_creation?.ephemeral_1h_input_tokens);
-  const fiveMinute = usageInt(usage?.cache_creation?.ephemeral_5m_input_tokens);
-  // Prefer the TTL breakdown; if absent, the documented default TTL is 5 minutes.
-  const write1h = oneHour ?? 0;
-  const write5m = fiveMinute ?? Math.max(0, cacheWriteTotal - write1h);
-
-  const promptTokens = input === undefined ? promptEstimate : input + cacheRead + write5m + write1h;
-  const completionTokens = output ?? estimate(responseText);
-
-  return {
+  return buildAnthropicResult(
     responseText,
-    promptTokens,
-    completionTokens,
-    totalTokens: promptTokens + completionTokens,
-    isSimulated: false,
-    cachedPromptTokens: cacheRead > 0 ? cacheRead : undefined,
-    cacheWriteTokens: write5m + write1h > 0 ? { fiveMinute: write5m, oneHour: write1h } : undefined,
-    usageEstimated: input === undefined || output === undefined,
-    ...finishFromAnthropic(data?.stop_reason),
-  };
+    {
+      input: usageInt(usage?.input_tokens),
+      output: usageInt(usage?.output_tokens),
+      cacheRead: usageInt(usage?.cache_read_input_tokens) ?? 0,
+      cacheWriteTotal: usageInt(usage?.cache_creation_input_tokens) ?? 0,
+      oneHour: usageInt(usage?.cache_creation?.ephemeral_1h_input_tokens),
+      fiveMinute: usageInt(usage?.cache_creation?.ephemeral_5m_input_tokens),
+    },
+    estimate,
+    promptEstimate,
+    data?.stop_reason,
+  );
+}
+
+/**
+ * Streaming: `message_start` carries the initial input/cache usage, `content_block_delta` text
+ * deltas, `message_delta` the (cumulative) output token count and stop reason. No `[DONE]` marker
+ * — the stream simply ends after `message_stop`.
+ */
+async function executeAnthropicStream(
+  req: GatewayChatRequest,
+  opts: { url: string; headers: Record<string, string>; apiKey: string },
+  onDelta: (text: string) => void,
+  signal: AbortSignal,
+  estimate: (text: string) => number,
+  promptEstimate: number,
+): Promise<AdapterExecutionResult> {
+  const body = { ...buildAnthropicBody(req), stream: true };
+  let responseText = '';
+  const u: AnthropicUsageParts = { cacheRead: 0, cacheWriteTotal: 0 };
+  let stopReasonRaw: unknown;
+
+  for await (const raw of postProviderStream({ providerLabel: 'Anthropic', url: opts.url, headers: opts.headers, body, apiKey: opts.apiKey, externalSignal: signal })) {
+    let json: any;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    switch (json?.type) {
+      case 'message_start': {
+        const mu = json.message?.usage;
+        u.input = usageInt(mu?.input_tokens);
+        u.cacheRead = usageInt(mu?.cache_read_input_tokens) ?? 0;
+        u.cacheWriteTotal = usageInt(mu?.cache_creation_input_tokens) ?? 0;
+        u.oneHour = usageInt(mu?.cache_creation?.ephemeral_1h_input_tokens);
+        u.fiveMinute = usageInt(mu?.cache_creation?.ephemeral_5m_input_tokens);
+        break;
+      }
+      case 'content_block_delta': {
+        const text = json.delta?.type === 'text_delta' ? json.delta?.text : undefined;
+        if (typeof text === 'string' && text) {
+          responseText += text;
+          onDelta(text);
+        }
+        break;
+      }
+      case 'message_delta': {
+        if (json.delta?.stop_reason) stopReasonRaw = json.delta.stop_reason;
+        if (json.usage?.output_tokens !== undefined) u.output = usageInt(json.usage.output_tokens);
+        break;
+      }
+      default:
+        break; // message_stop, ping, content_block_start/stop: nothing additional needed
+    }
+  }
+
+  return buildAnthropicResult(responseText, u, estimate, promptEstimate, stopReasonRaw);
 }
 
 @Injectable()
@@ -104,5 +187,19 @@ export class AnthropicAdapter implements ProviderAdapter {
     });
 
     return parseAnthropicResponse(data, (t) => this.pricingService.estimateTokens(t), promptEstimate);
+  }
+
+  async executeStream(req: GatewayChatRequest, decryptedApiKey: string | undefined, onDelta: (text: string) => void, signal: AbortSignal) {
+    const effectiveKey = resolveProviderKey('Anthropic', decryptedApiKey, 'ANTHROPIC_API_KEY', (k) => k.startsWith('sk-ant') && !k.includes('demo'));
+    const promptEstimate = this.pricingService.estimateTokens(req.messages.map((m) => m.content).join(' '));
+    const baseUrl = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1').replace(/\/$/, '');
+    return executeAnthropicStream(
+      req,
+      { url: `${baseUrl}/messages`, headers: { 'x-api-key': effectiveKey, 'anthropic-version': '2023-06-01' }, apiKey: effectiveKey },
+      onDelta,
+      signal,
+      (t) => this.pricingService.estimateTokens(t),
+      promptEstimate,
+    );
   }
 }

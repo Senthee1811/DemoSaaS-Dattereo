@@ -1,0 +1,13 @@
+{
+  "id": "P015",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "I'm literally already hand-rolling a spreadsheet to split API costs across clients, so per-project attribution and budget caps solve a real pain, and it's free beta invite so there's no real cost to trying it.",
+  "objection": "You want me to point my app's AI calls through your gateway with my provider keys in the request path - that's me trusting a brand new, invitation-only startup with the keys to my clients' OpenAI/Anthropic bills, before you've even finished your security and audit hardening.",
+  "would_change_my_mind": "A clear writeup of how keys are stored/encrypted and proof the gateway itself has passed a real security review, plus SSE streaming support, since half my client apps stream responses.",
+  "price_too_cheap": 9,
+  "price_cheap": 29,
+  "price_expensive": 99,
+  "price_too_expensive": 250
+}

@@ -9,6 +9,7 @@ function assertDate(name: string, value?: string) {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuditService } from './audit.service';
+import { ReconcileAttemptDto } from './audit.dto';
 import { CurrentUser, AuthenticatedUser } from '@/modules/auth/decorators/current-user.decorator';
 
 @ApiTags('Audit & Compliance')
@@ -71,7 +72,7 @@ export class AuditController {
   @Patch('attempts/:id/reconcile')
   @Roles('OWNER', 'ADMIN')
   @ApiOperation({ summary: 'Record whether the provider actually charged a failed attempt (from the provider invoice). Does not change the ledger.' })
-  reconcileAttempt(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() body: { status?: string; costUsd?: number; note?: string }) {
+  reconcileAttempt(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() body: ReconcileAttemptDto) {
     return this.auditService.reconcileAttempt(user.orgId, user.id, id, body ?? {});
   }
 

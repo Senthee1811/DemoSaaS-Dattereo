@@ -163,8 +163,22 @@ export class BillingService {
 
   /** The effects of a verified event. Runs inside the idempotency transaction. */
   private async applyEvent(tx: Pick<PrismaService, 'subscription'>, event: any): Promise<void> {
-    if (event.type !== 'checkout.session.completed') return;
+    switch (event.type) {
+      case 'checkout.session.completed':
+        return this.applyCheckoutCompleted(tx, event);
+      case 'customer.subscription.updated':
+        return this.applySubscriptionStatus(tx, event, event.data.object?.status);
+      case 'customer.subscription.deleted':
+        return this.applySubscriptionStatus(tx, event, 'canceled');
+      case 'invoice.payment_failed':
+        // The invoice carries the subscription id, not metadata; look it up the same way.
+        return this.applySubscriptionStatusBySubscriptionId(tx, event, event.data.object?.subscription, 'past_due');
+      default:
+        return;
+    }
+  }
 
+  private async applyCheckoutCompleted(tx: Pick<PrismaService, 'subscription'>, event: any): Promise<void> {
     const session = event.data.object as any;
     const orgId = session.metadata?.orgId;
     if (!orgId) {
@@ -179,6 +193,55 @@ export class BillingService {
       status: 'active',
     };
     await tx.subscription.upsert({ where: { orgId }, update: fields, create: { orgId, ...fields } });
+  }
+
+  /** `customer.subscription.*` events carry a subscription id, not our orgId metadata — look up by it. */
+  private async applySubscriptionStatus(tx: Pick<PrismaService, 'subscription'>, event: any, status: string | undefined): Promise<void> {
+    const stripeSubscriptionId = event.data.object?.id;
+    return this.applySubscriptionStatusBySubscriptionId(tx, event, stripeSubscriptionId, status);
+  }
+
+  private async applySubscriptionStatusBySubscriptionId(
+    tx: Pick<PrismaService, 'subscription'>,
+    event: any,
+    stripeSubscriptionId: string | undefined,
+    status: string | undefined,
+  ): Promise<void> {
+    if (!stripeSubscriptionId || !status) {
+      this.logger.warn(`${event.type} ${event.id} is missing a subscription id or status; nothing to apply`);
+      return;
+    }
+    const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId } });
+    if (!existing) {
+      // Nothing to update yet — most likely checkout.session.completed hasn't landed for this
+      // subscription. Stripe will redeliver subsequent events too, so this self-heals.
+      this.logger.warn(`${event.type} ${event.id}: no local subscription row for ${stripeSubscriptionId} yet`);
+      return;
+    }
+    await tx.subscription.update({ where: { stripeSubscriptionId }, data: { status } });
+  }
+
+  /**
+   * Gate paid-tier access. An org that never started a paid subscription (the entire free beta
+   * today — billing is hidden and nobody is charged) is always allowed: `no Subscription row`
+   * means "on the free beta," not "blocked." An org whose subscription exists but has lapsed
+   * (cancelled, payment failed, etc.) is blocked. This only has any effect once checkout is
+   * actually used; it is a no-op for every current beta org.
+   */
+  async assertEntitled(orgId: string): Promise<void> {
+    const sub = await this.prisma.subscription.findUnique({ where: { orgId }, select: { status: true } });
+    if (!sub || sub.status === 'active' || sub.status === 'trialing') return;
+
+    throw new HttpException(
+      {
+        error: {
+          message: 'This organization’s subscription is not active. Update billing to resume gateway access.',
+          type: 'subscription_inactive',
+          code: 'subscription_inactive',
+        },
+      },
+      HttpStatus.PAYMENT_REQUIRED,
+    );
   }
 
   /**

@@ -19,16 +19,18 @@ const event = (id: string, over: Record<string, unknown> = {}) => ({
 const sign = (payload: string, secret = SECRET) =>
   new Stripe(KEY).webhooks.generateTestHeaderString({ payload, secret });
 
-/** In-memory prisma: a unique event table, an upsert spy, and real rollback on throw. */
+/** In-memory prisma: a unique event table, an upsert spy, a materialized subscription table, and real rollback on throw. */
 function fakePrisma() {
   const committed = new Set<string>();
   const upserts: any[] = [];
+  const records: any[] = []; // committed subscription rows, by orgId
   let failUpsert = false;
 
   const prisma: any = {
     $transaction: async (cb: (tx: any) => Promise<void>) => {
       const pendingEvents: string[] = [];
       const pendingUpserts: any[] = [];
+      const pendingStatusUpdates: { stripeSubscriptionId: string; status: string }[] = [];
       const tx = {
         processedWebhookEvent: {
           create: async ({ data }: any) => {
@@ -43,14 +45,30 @@ function fakePrisma() {
             if (failUpsert) throw new Error('db down');
             pendingUpserts.push(args);
           },
+          findUnique: async ({ where }: any) => {
+            if (where.orgId) return records.find((r) => r.orgId === where.orgId) ?? null;
+            return records.find((r) => r.stripeSubscriptionId === where.stripeSubscriptionId) ?? null;
+          },
+          update: async ({ where, data }: any) => {
+            pendingStatusUpdates.push({ stripeSubscriptionId: where.stripeSubscriptionId, status: data.status });
+          },
         },
       };
       await cb(tx); // throws → nothing below runs → nothing is committed
       pendingEvents.forEach((id) => committed.add(id));
       upserts.push(...pendingUpserts);
+      for (const u of pendingUpserts) {
+        const existing = records.find((r) => r.orgId === u.where.orgId);
+        if (existing) Object.assign(existing, u.update);
+        else records.push({ orgId: u.where.orgId, ...u.create });
+      }
+      for (const u of pendingStatusUpdates) {
+        const existing = records.find((r) => r.stripeSubscriptionId === u.stripeSubscriptionId);
+        if (existing) existing.status = u.status;
+      }
     },
   };
-  return { prisma, upserts, committed, setFail: (v: boolean) => (failUpsert = v) };
+  return { prisma, upserts, records, committed, setFail: (v: boolean) => (failUpsert = v) };
 }
 
 const service = (prisma: any) =>
@@ -156,5 +174,78 @@ describe('Stripe webhook', () => {
     const { prisma } = fakePrisma();
     const res: any = await service(prisma).handleWebhook(JSON.stringify(event('evt_nosig')), undefined as any);
     expect(res.received).toBe(false);
+  });
+
+  it('customer.subscription.updated updates status on the matching local row', async () => {
+    const { prisma, records } = fakePrisma();
+    const checkout = JSON.stringify(event('evt_checkout'));
+    await service(prisma).handleWebhook(checkout, sign(checkout));
+    expect(records[0]).toMatchObject({ stripeSubscriptionId: 'sub_1', status: 'active' });
+
+    const raw = JSON.stringify(
+      event('evt_updated', { type: 'customer.subscription.updated', data: { object: { id: 'sub_1', status: 'past_due' } } }),
+    );
+    const res: any = await service(prisma).handleWebhook(raw, sign(raw));
+
+    expect(res.received).toBe(true);
+    expect(records[0]).toMatchObject({ stripeSubscriptionId: 'sub_1', status: 'past_due' });
+  });
+
+  it('customer.subscription.deleted sets status to canceled regardless of the payload status field', async () => {
+    const { prisma, records } = fakePrisma();
+    const checkout = JSON.stringify(event('evt_checkout2'));
+    await service(prisma).handleWebhook(checkout, sign(checkout));
+
+    const raw = JSON.stringify(
+      event('evt_deleted', { type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', status: 'incomplete_expired' } } }),
+    );
+    await service(prisma).handleWebhook(raw, sign(raw));
+
+    expect(records[0]).toMatchObject({ stripeSubscriptionId: 'sub_1', status: 'canceled' });
+  });
+
+  it('invoice.payment_failed sets status to past_due by looking up the subscription id on the invoice', async () => {
+    const { prisma, records } = fakePrisma();
+    const checkout = JSON.stringify(event('evt_checkout3'));
+    await service(prisma).handleWebhook(checkout, sign(checkout));
+
+    const raw = JSON.stringify(event('evt_invoice_failed', { type: 'invoice.payment_failed', data: { object: { subscription: 'sub_1' } } }));
+    await service(prisma).handleWebhook(raw, sign(raw));
+
+    expect(records[0]).toMatchObject({ stripeSubscriptionId: 'sub_1', status: 'past_due' });
+  });
+
+  it('a subscription-status event for an unknown subscription id is acknowledged and changes nothing', async () => {
+    const { prisma, records } = fakePrisma();
+    const raw = JSON.stringify(
+      event('evt_unknown', { type: 'customer.subscription.updated', data: { object: { id: 'sub_missing', status: 'past_due' } } }),
+    );
+    const res: any = await service(prisma).handleWebhook(raw, sign(raw));
+    expect(res.received).toBe(true);
+    expect(records).toHaveLength(0);
+  });
+});
+
+describe('BillingService.assertEntitled', () => {
+  const findUnique = (sub: any) => ({ subscription: { findUnique: async () => sub } });
+
+  it('allows an org with no subscription row (the free beta default)', async () => {
+    const svc = new BillingService(findUnique(null) as any, { get: () => undefined } as any);
+    await expect(svc.assertEntitled('org1')).resolves.toBeUndefined();
+  });
+
+  it('allows an org with an active subscription', async () => {
+    const svc = new BillingService(findUnique({ status: 'active' }) as any, { get: () => undefined } as any);
+    await expect(svc.assertEntitled('org1')).resolves.toBeUndefined();
+  });
+
+  it('blocks an org whose subscription has lapsed', async () => {
+    const svc = new BillingService(findUnique({ status: 'past_due' }) as any, { get: () => undefined } as any);
+    await expect(svc.assertEntitled('org1')).rejects.toMatchObject({ status: 402 });
+  });
+
+  it('blocks a canceled subscription', async () => {
+    const svc = new BillingService(findUnique({ status: 'canceled' }) as any, { get: () => undefined } as any);
+    await expect(svc.assertEntitled('org1')).rejects.toMatchObject({ status: 402 });
   });
 });

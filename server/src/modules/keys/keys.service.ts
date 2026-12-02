@@ -37,6 +37,17 @@ export class KeysService {
     private readonly redisService: RedisService,
   ) {}
 
+  /** Fire-and-forget: a logging failure (or a test double missing `auditLog`) must never block the real action. */
+  private writeAudit(data: { orgId: string; actor: string; action: string; metadata: unknown }) {
+    try {
+      this.prisma.auditLog
+        .create({ data: { ...data, metadata: JSON.stringify(data.metadata) } })
+        .catch((e: any) => this.logger.error(`AUDIT WRITE FAILED for ${data.action}: ${e?.message}`));
+    } catch (e: any) {
+      this.logger.error(`AUDIT WRITE FAILED for ${data.action}: ${e?.message}`);
+    }
+  }
+
   async listKeys(orgId: string, projectId?: string) {
     const whereClause: any = { project: { orgId } };
     if (projectId) whereClause.projectId = projectId;
@@ -88,7 +99,7 @@ export class KeysService {
     };
   }
 
-  async storeProviderKey(dto: StoreProviderKeyDto, orgId: string) {
+  async storeProviderKey(dto: StoreProviderKeyDto, orgId: string, actor: string) {
     if (!dto.plainKey || !dto.keyName || !dto.projectId) {
       throw new BadRequestException('Missing required key parameters (projectId, keyName, plainKey)');
     }
@@ -114,6 +125,7 @@ export class KeysService {
     });
 
     this.logger.log(`Stored encrypted provider key [${dto.provider}] for project ${dto.projectId} with preview: ${maskedPreview}`);
+    this.writeAudit({ orgId, actor, action: 'key.provider.created', metadata: { keyId: key.id, provider: dto.provider, projectId: dto.projectId } });
 
     return {
       id: key.id,
@@ -126,7 +138,7 @@ export class KeysService {
     };
   }
 
-  async generateGatewayKey(dto: GenerateGatewayKeyDto, orgId: string) {
+  async generateGatewayKey(dto: GenerateGatewayKeyDto, orgId: string, actor: string) {
     if (!dto.keyName || !dto.projectId) {
       throw new BadRequestException('Missing required key parameters (projectId, keyName)');
     }
@@ -155,6 +167,7 @@ export class KeysService {
     });
 
     this.logger.log(`Generated SpendGuard virtual key [${key.environment}] ${keyPrefix}... for project ${dto.projectId}`);
+    this.writeAudit({ orgId, actor, action: 'key.gateway.created', metadata: { keyId: key.id, environment: key.environment, projectId: dto.projectId } });
 
     return {
       id: key.id,
@@ -167,13 +180,14 @@ export class KeysService {
     };
   }
 
-  async revokeKey(id: string, type: 'PROVIDER' | 'GATEWAY', orgId: string) {
+  async revokeKey(id: string, type: 'PROVIDER' | 'GATEWAY', orgId: string, actor: string) {
     if (!id) throw new BadRequestException('Key id is required');
 
     if (type === 'PROVIDER') {
       const key = await this.prisma.providerApiKey.findFirst({ where: { id, project: { orgId } } });
       if (!key) throw new NotFoundException('Key not found');
       await this.prisma.providerApiKey.delete({ where: { id } });
+      this.writeAudit({ orgId, actor, action: 'key.provider.revoked', metadata: { keyId: id, provider: key.provider, projectId: key.projectId } });
     } else {
       const key = await this.prisma.gatewayApiKey.findFirst({ where: { id, project: { orgId } } });
       if (!key) throw new NotFoundException('Key not found');
@@ -187,6 +201,7 @@ export class KeysService {
           }
         }
         await this.prisma.gatewayApiKey.delete({ where: { id } });
+        this.writeAudit({ orgId, actor, action: 'key.gateway.revoked', metadata: { keyId: id, projectId: key.projectId } });
       }
     }
     return { success: true };

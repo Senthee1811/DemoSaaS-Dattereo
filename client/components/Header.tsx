@@ -14,6 +14,7 @@ import { NotificationInbox } from '@/components/notifications/NotificationInbox'
 import type { NavTab } from '@/components/Sidebar';
 import { AccountMenu } from './AccountMenu';
 import type { SettingsTab } from '@/components/settings/SettingsView';
+import { GLASS_PANEL } from '@/lib/tokens';
 
 interface HeaderProps {
   onOpenPlayground: () => void;
@@ -58,7 +59,7 @@ export function Header({
   const userInitials = user?.name ? initialsOf(user.name) : '?';
 
   return (
-    <header className="h-16 border-b border-line bg-surface px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+    <header className={`h-16 border-b border-line ${GLASS_PANEL} px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30`}>
       {/* Project Selector & Mobile Menu Trigger */}
       <div className="flex items-center space-x-2.5 sm:space-x-3">
         {onToggleMobileMenu && (

@@ -10,6 +10,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { InlineAlert } from '@/components/ui/feedback';
 import type { NavTab } from '@/components/Sidebar';
+import { GLASS_PANEL } from '@/lib/tokens';
 
 /** One in-app notification, as returned by GET /api/v1/notifications/inbox. Everything is optional: never trust the shape. */
 export interface InboxItem {
@@ -155,7 +156,7 @@ export function NotificationInbox({ unread, onUnreadChange, onNavigate }: { unre
           id={panelId}
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] max-h-[28rem] flex flex-col rounded-menu border border-line bg-surface shadow-lg z-40"
+          className={`absolute right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] max-h-[28rem] flex flex-col rounded-menu border border-line shadow-lg z-40 ${GLASS_PANEL}`}
         >
           <div className="flex items-center justify-between px-3 py-2 border-b border-line">
             <h2 className="text-sm font-semibold text-fg">Notifications</h2>

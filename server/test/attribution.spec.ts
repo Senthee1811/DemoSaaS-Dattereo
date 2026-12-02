@@ -97,7 +97,7 @@ describe('the controller applies the precedence rule end to end', () => {
   const build = (key: any) => {
     const processChatCompletion = jest.fn(async () => ({ headers: {} }));
     const prisma: any = { gatewayApiKey: { findUnique: async () => key, update: async () => ({}) }, project: { findFirst: async () => null } };
-    const controller = new GatewayController({ processChatCompletion } as any, prisma, { hashToken: (t: string) => t } as any, pricing, { getClient: () => null } as any, {} as any);
+    const controller = new GatewayController({ processChatCompletion } as any, prisma, { hashToken: (t: string) => t } as any, pricing, { getClient: () => null } as any, {} as any, { assertEntitled: async () => {} } as any);
     return { controller, processChatCompletion };
   };
   const res = () => { const r: any = { setHeader: jest.fn(), status: jest.fn(() => r), json: jest.fn() }; return r; };
@@ -151,7 +151,7 @@ describe('the controller attributes a dashboard session, but never a gateway key
     const processChatCompletion = jest.fn(async () => ({ headers: {} }));
     const prisma: any = { gatewayApiKey: { findUnique: async () => key, update: async () => ({}) }, project: { findFirst: async ({ where }: any) => (where.orgId === 'org-a' ? { id: where.id } : null) } };
     const auth: any = { verifyAccessToken: async (t: string) => (t === 'jwt-a' ? { id: 'u1', orgId: 'org-a' } : null) };
-    const controller = new GatewayController({ processChatCompletion } as any, prisma, { hashToken: (t: string) => t } as any, pricing, { getClient: () => null } as any, auth);
+    const controller = new GatewayController({ processChatCompletion } as any, prisma, { hashToken: (t: string) => t } as any, pricing, { getClient: () => null } as any, auth, { assertEntitled: async () => {} } as any);
     return { controller, processChatCompletion };
   };
   const res = () => { const r: any = { setHeader: jest.fn(), status: jest.fn(() => r), json: jest.fn() }; return r; };

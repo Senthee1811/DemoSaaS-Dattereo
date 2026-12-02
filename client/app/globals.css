@@ -169,7 +169,9 @@
   --sg-surface-muted: #F3F3F0;
   --sg-fg: #141413;
   --sg-fg-secondary: #5F6368;
-  --sg-fg-muted: #80868B;
+  /* #6B7280 not #80868B: the old value is 3.69:1 on white, under the 4.5:1 WCAG AA floor for
+     the caption/label sizes it's used at. This reads 4.83:1 while staying visually "muted". */
+  --sg-fg-muted: #6B7280;
   --sg-line: #E4E4E0;
   --sg-line-strong: #E5E0D8;
   --sg-accent: #FF6B35;
@@ -192,7 +194,7 @@
   --sg-code-fg: #ECECE8;
   --sg-overlay: rgb(0 0 0 / 0.4);
   /* Chart palette (read by lib/chart-theme.ts) */
-  --sg-chart-axis: #80868B;
+  --sg-chart-axis: #6B7280;
   --sg-chart-grid: #ECECE8;
   --sg-chart-tooltip-bg: #FFFFFF;
   --sg-chart-tooltip-border: #E4E4E0;
@@ -245,7 +247,7 @@
   --sg-surface-muted: #F3F3F0;
   --sg-fg: #141413;
   --sg-fg-secondary: #5F6368;
-  --sg-fg-muted: #80868B;
+  --sg-fg-muted: #6B7280;
   --sg-line: #E4E4E0;
   --sg-line-strong: #E5E0D8;
   --sg-accent: #FF6B35;

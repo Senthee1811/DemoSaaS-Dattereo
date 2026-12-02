@@ -6,7 +6,8 @@ import { AttributionService } from './attribution.service';
 import { ForecastService } from './forecast.service';
 import { InvestigationService } from './investigation.service';
 import { ModelComparisonService } from './model-comparison.service';
-import { RecommendationAction, RecommendationsService } from './recommendations.service';
+import { RecommendationsService } from './recommendations.service';
+import { DecideRecommendationDto } from './insights.dto';
 
 /** ISO start of "the last N <unit>", or undefined when not asked for. Bad values are a 400, never silently clamped. */
 function relativeStart(raw: string | undefined, min: number, max: number, unit: string, unitMs: number): string | undefined {
@@ -73,7 +74,7 @@ export class InsightsController {
 
   @Patch('recommendations/:id')
   @ApiOperation({ summary: 'Record a human decision: acknowledge, dismiss, or approve a model evaluation (owner/admin). Changes no configuration.' })
-  decide(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: { action?: RecommendationAction; note?: string }) {
-    return this.recommendations.decide(u.orgId, u, id, body?.action as RecommendationAction, typeof body?.note === 'string' ? body.note : undefined);
+  decide(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: DecideRecommendationDto) {
+    return this.recommendations.decide(u.orgId, u, id, body.action, body.note);
   }
 }

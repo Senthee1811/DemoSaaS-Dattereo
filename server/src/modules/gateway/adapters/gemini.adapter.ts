@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ProviderAdapter, GatewayChatRequest, AdapterExecutionResult } from './provider.adapter.interface';
 import { PricingService } from '@/modules/pricing/pricing.service';
 import { resolveProviderKey } from './provider-key.util';
-import { postProviderJson, usageInt, invalidMessagesError } from './provider-http';
+import { postProviderJson, postProviderStream, usageInt, invalidMessagesError } from './provider-http';
 import { finishFromGemini } from './finish-reason';
 
 /**
@@ -80,6 +80,67 @@ export function parseGeminiResponse(
   };
 }
 
+/**
+ * Streaming: `:streamGenerateContent?alt=sse` — same chunk shape as the non-streaming body, no
+ * `[DONE]` marker (the stream just ends). usageMetadata typically only appears on the last chunk,
+ * so the running total is replaced (not accumulated) each time it's present.
+ */
+async function executeGeminiStream(
+  req: GatewayChatRequest,
+  opts: { url: string; headers: Record<string, string>; apiKey: string },
+  onDelta: (text: string) => void,
+  signal: AbortSignal,
+  estimate: (text: string) => number,
+  promptEstimate: number,
+): Promise<AdapterExecutionResult> {
+  const body = buildGeminiBody(req);
+  let responseText = '';
+  let lastUsage: any;
+  let finishReasonRaw: unknown;
+  let blocked = false;
+
+  for await (const raw of postProviderStream({ providerLabel: 'Google Gemini', url: opts.url, headers: opts.headers, body, apiKey: opts.apiKey, externalSignal: signal })) {
+    let json: any;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    const parts: any[] = json?.candidates?.[0]?.content?.parts ?? [];
+    const text = parts
+      .filter((p) => typeof p?.text === 'string' && p.thought !== true)
+      .map((p) => p.text)
+      .join('');
+    if (text) {
+      responseText += text;
+      onDelta(text);
+    }
+    if (json?.candidates?.[0]?.finishReason) finishReasonRaw = json.candidates[0].finishReason;
+    if (json?.usageMetadata) lastUsage = json.usageMetadata;
+    if (json?.promptFeedback?.blockReason && !json?.candidates?.length) blocked = true;
+  }
+
+  const u = lastUsage;
+  const prompt = usageInt(u?.promptTokenCount);
+  const candidates = usageInt(u?.candidatesTokenCount);
+  const thoughts = usageInt(u?.thoughtsTokenCount);
+  const cached = usageInt(u?.cachedContentTokenCount);
+  const promptTokens = prompt ?? promptEstimate;
+  const completionTokens = u ? (candidates ?? 0) + (thoughts ?? 0) : estimate(responseText);
+
+  return {
+    responseText,
+    promptTokens,
+    completionTokens,
+    totalTokens: promptTokens + completionTokens,
+    isSimulated: false,
+    cachedPromptTokens: cached !== undefined ? Math.min(cached, promptTokens) : undefined,
+    reasoningTokens: thoughts,
+    usageEstimated: !u || prompt === undefined,
+    ...finishFromGemini(finishReasonRaw, blocked),
+  };
+}
+
 @Injectable()
 export class GeminiAdapter implements ProviderAdapter {
   constructor(private readonly pricingService: PricingService) {}
@@ -103,5 +164,19 @@ export class GeminiAdapter implements ProviderAdapter {
     });
 
     return parseGeminiResponse(data, (t) => this.pricingService.estimateTokens(t), promptEstimate);
+  }
+
+  async executeStream(req: GatewayChatRequest, decryptedApiKey: string | undefined, onDelta: (text: string) => void, signal: AbortSignal) {
+    const effectiveKey = resolveProviderKey('Google Gemini', decryptedApiKey, 'GEMINI_API_KEY', (k) => k.length > 20 && !k.includes('demo'));
+    const promptEstimate = this.pricingService.estimateTokens(req.messages.map((m) => m.content).join(' '));
+    const baseUrl = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
+    return executeGeminiStream(
+      req,
+      { url: `${baseUrl}/models/${encodeURIComponent(req.model)}:streamGenerateContent?alt=sse`, headers: { 'x-goog-api-key': effectiveKey }, apiKey: effectiveKey },
+      onDelta,
+      signal,
+      (t) => this.pricingService.estimateTokens(t),
+      promptEstimate,
+    );
   }
 }

@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Wes",
+  "age": 32,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 7000,
+  "behaviour": "Compliance-driven",
+  "behaviour_how": "Needs an audit trail for SOC2 or client/security questionnaires.",
+  "objection": "There's no case study or proof this saves real money yet — it's an invite-only beta with no track record.",
+  "habit": "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped"
+ },
+ {
+  "id": "P002",
+  "name": "Adrian",
+  "age": 31,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 3000,
+  "behaviour": "Compliance-driven",
+  "behaviour_how": "Needs an audit trail for SOC2 or client/security questionnaires.",
+  "objection": "If this works, what stops a bigger player (Portkey, Vercel) from shipping the same thing and undercutting you?",
+  "habit": "you've had at least one provider key leak, get shared insecurely, or get misused by a teammate before"
+ },
+ {
+  "id": "P003",
+  "name": "Sana",
+  "age": 32,
+  "segment": "Software development agency (builds AI features for multiple clients)",
+  "income": 5000,
+  "behaviour": "DIY tinkerer",
+  "behaviour_how": "Already hand-built a wrapper script or spreadsheet for this; skeptical of paying for what they built.",
+  "objection": "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ },
+ {
+  "id": "P004",
+  "name": "Bilal",
+  "age": 35,
+  "segment": "Growing SaaS company (adding AI features to an existing product)",
+  "income": 15000,
+  "behaviour": "Already burned once",
+  "behaviour_how": "Got a surprise provider bill at least once; now checks spend obsessively.",
+  "objection": "There's no case study or proof this saves real money yet — it's an invite-only beta with no track record.",
+  "habit": "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped"
+ },
+ {
+  "id": "P005",
+  "name": "Talia",
+  "age": 35,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 6000,
+  "behaviour": "Compliance-driven",
+  "behaviour_how": "Needs an audit trail for SOC2 or client/security questionnaires.",
+  "objection": "I can already get cost tracking for free or cheap (LiteLLM is open-source; my cloud FinOps tool claims to cover this too) — why pay for a separate product?",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ },
+ {
+  "id": "P006",
+  "name": "Levi",
+  "age": 30,
+  "segment": "Growing SaaS company (adding AI features to an existing product)",
+  "income": 15000,
+  "behaviour": "Already burned once",
+  "behaviour_how": "Got a surprise provider bill at least once; now checks spend obsessively.",
+  "objection": "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+  "habit": "you've watched your AI bill triple in three months as usage grew faster than anyone budgeted for"
+ },
+ {
+  "id": "P007",
+  "name": "Kenji",
+  "age": 39,
+  "segment": "Software development agency (builds AI features for multiple clients)",
+  "income": 2000,
+  "behaviour": "DIY tinkerer",
+  "behaviour_how": "Already hand-built a wrapper script or spreadsheet for this; skeptical of paying for what they built.",
+  "objection": "I can already get cost tracking for free or cheap (LiteLLM is open-source; my cloud FinOps tool claims to cover this too) — why pay for a separate product?",
+  "habit": "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped"
+ },
+ {
+  "id": "P008",
+  "name": "Alma",
+  "age": 45,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 1000,
+  "behaviour": "DIY tinkerer",
+  "behaviour_how": "Already hand-built a wrapper script or spreadsheet for this; skeptical of paying for what they built.",
+  "objection": "We don't have an AI-spend problem severe enough yet to justify adopting a new tool right now.",
+  "habit": "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped"
+ },
+ {
+  "id": "P009",
+  "name": "Jade",
+  "age": 45,
+  "segment": "Software development agency (builds AI features for multiple clients)",
+  "income": 5000,
+  "behaviour": "Security-first skeptic",
+  "behaviour_how": "Won't route production provider keys through an unproven vendor without a security track record.",
+  "objection": "If this works, what stops a bigger player (Portkey, Vercel) from shipping the same thing and undercutting you?",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ },
+ {
+  "id": "P010",
+  "name": "Marco",
+  "age": 44,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 7000,
+  "behaviour": "Security-first skeptic",
+  "behaviour_how": "Won't route production provider keys through an unproven vendor without a security track record.",
+  "objection": "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+  "habit": "you've watched your AI bill triple in three months as usage grew faster than anyone budgeted for"
+ },
+ {
+  "id": "P011",
+  "name": "Omar",
+  "age": 36,
+  "segment": "Growing SaaS company (adding AI features to an existing product)",
+  "income": 15000,
+  "behaviour": "DIY tinkerer",
+  "behaviour_how": "Already hand-built a wrapper script or spreadsheet for this; skeptical of paying for what they built.",
+  "objection": "We don't have an AI-spend problem severe enough yet to justify adopting a new tool right now.",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ },
+ {
+  "id": "P012",
+  "name": "Jonah",
+  "age": 38,
+  "segment": "Growing SaaS company (adding AI features to an existing product)",
+  "income": 14000,
+  "behaviour": "Hands-off adopter",
+  "behaviour_how": "Will adopt whatever a teammate or a popular blog post recommends, with little due diligence.",
+  "objection": "BYOK still means I'm trusting you with my API keys in the request path — that's the scariest part of this pitch, not the price.",
+  "habit": "you've had at least one provider key leak, get shared insecurely, or get misused by a teammate before"
+ },
+ {
+  "id": "P013",
+  "name": "Amara",
+  "age": 41,
+  "segment": "Growing SaaS company (adding AI features to an existing product)",
+  "income": 13000,
+  "behaviour": "Agency re-biller",
+  "behaviour_how": "Must invoice some clients for their share of AI usage, at least some of the time.",
+  "objection": "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+  "habit": "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped"
+ },
+ {
+  "id": "P014",
+  "name": "Fatima",
+  "age": 30,
+  "segment": "Software development agency (builds AI features for multiple clients)",
+  "income": 2000,
+  "behaviour": "Scaling faster than headcount",
+  "behaviour_how": "AI spend has grown much faster than the team that's supposed to be watching it.",
+  "objection": "We don't have an AI-spend problem severe enough yet to justify adopting a new tool right now.",
+  "habit": "you've watched your AI bill triple in three months as usage grew faster than anyone budgeted for"
+ },
+ {
+  "id": "P015",
+  "name": "Arjun",
+  "age": 42,
+  "segment": "Software development agency (builds AI features for multiple clients)",
+  "income": 1000,
+  "behaviour": "Hands-off adopter",
+  "behaviour_how": "Will adopt whatever a teammate or a popular blog post recommends, with little due diligence.",
+  "objection": "BYOK still means I'm trusting you with my API keys in the request path — that's the scariest part of this pitch, not the price.",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ },
+ {
+  "id": "P016",
+  "name": "Dev",
+  "age": 36,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 1000,
+  "behaviour": "Security-first skeptic",
+  "behaviour_how": "Won't route production provider keys through an unproven vendor without a security track record.",
+  "objection": "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+  "habit": "you've watched your AI bill triple in three months as usage grew faster than anyone budgeted for"
+ },
+ {
+  "id": "P017",
+  "name": "Mason",
+  "age": 42,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 5000,
+  "behaviour": "Already burned once",
+  "behaviour_how": "Got a surprise provider bill at least once; now checks spend obsessively.",
+  "objection": "If this works, what stops a bigger player (Portkey, Vercel) from shipping the same thing and undercutting you?",
+  "habit": "you've watched your AI bill triple in three months as usage grew faster than anyone budgeted for"
+ },
+ {
+  "id": "P018",
+  "name": "Clara",
+  "age": 37,
+  "segment": "AI-powered startup (product built around LLM calls)",
+  "income": 5000,
+  "behaviour": "Scaling faster than headcount",
+  "behaviour_how": "AI spend has grown much faster than the team that's supposed to be watching it.",
+  "objection": "We don't have an AI-spend problem severe enough yet to justify adopting a new tool right now.",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ },
+ {
+  "id": "P019",
+  "name": "Pablo",
+  "age": 35,
+  "segment": "Growing SaaS company (adding AI features to an existing product)",
+  "income": 8000,
+  "behaviour": "Already burned once",
+  "behaviour_how": "Got a surprise provider bill at least once; now checks spend obsessively.",
+  "objection": "My app streams responses to users — does this even work with streaming, or does it break the UX?",
+  "habit": "you get a Slack ping from finance every month asking why the OpenAI or Anthropic bill jumped"
+ },
+ {
+  "id": "P020",
+  "name": "Quinn",
+  "age": 30,
+  "segment": "Software development agency (builds AI features for multiple clients)",
+  "income": 5000,
+  "behaviour": "Agency re-biller",
+  "behaviour_how": "Must invoice some clients for their share of AI usage, at least some of the time.",
+  "objection": "I can already get cost tracking for free or cheap (LiteLLM is open-source; my cloud FinOps tool claims to cover this too) — why pay for a separate product?",
+  "habit": "you've already hand-rolled a spreadsheet that tries to track or split API costs"
+ }
+]

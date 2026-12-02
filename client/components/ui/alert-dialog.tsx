@@ -8,6 +8,7 @@ import * as React from 'react';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDialogMotion } from '@/components/ui/motion';
+import { GLASS_PANEL } from '@/lib/tokens';
 
 const cn = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' ');
 
@@ -49,7 +50,8 @@ export const AlertDialogContent = React.forwardRef<
                 data-motion={m.reduce ? 'reduced' : 'animated'}
                 className={cn(
                   'pointer-events-auto w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto',
-                  'bg-surface border border-line rounded-dialog shadow-2xl p-6 space-y-4 focus:outline-none',
+                  GLASS_PANEL,
+                  'border border-line rounded-dialog shadow-2xl p-6 space-y-4 focus:outline-none',
                   className,
                 )}
                 {...m.panel}

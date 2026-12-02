@@ -243,6 +243,104 @@ export async function postProviderJson(opts: ProviderPostOptions): Promise<any> 
   }
 }
 
+export interface ProviderStreamOptions extends ProviderPostOptions {
+  /** Aborts the upstream call: wired to the gateway's own abort (client disconnect, timeout). */
+  externalSignal?: AbortSignal;
+}
+
+/**
+ * POSTs to a provider expecting an SSE (`text/event-stream`) response and yields each event's raw
+ * `data:` payload (one or more `data:` lines joined by `\n`, the SSE framing removed), in arrival
+ * order. A non-2xx status is thrown exactly like postProviderJson (normalizeUpstreamError) — no
+ * bytes have been yielded yet at that point, so the caller can still turn it into a normal HTTP
+ * error response. Once streaming starts, a dropped connection or an aborted signal throws instead
+ * of silently ending, so the caller can distinguish "the provider finished" from "the stream broke".
+ *
+ * shortcut: one deadline covers the whole stream (same semantics as postProviderJson, not a
+ * per-chunk idle timeout) — a legitimately slow but steadily-streaming response longer than
+ * GATEWAY_PROXY_TIMEOUT_MS aborts; raise that env var if real traffic needs longer streams.
+ */
+export async function* postProviderStream(opts: ProviderStreamOptions): AsyncGenerator<string> {
+  const timeoutMs = providerTimeoutMs();
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  opts.externalSignal?.addEventListener('abort', onExternalAbort);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let resp: Response;
+    try {
+      resp = await fetch(opts.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...opts.headers },
+        body: JSON.stringify(opts.body),
+        signal: controller.signal,
+      });
+    } catch (err: any) {
+      throw networkError(opts.providerLabel, err, controller.signal.aborted, timeoutMs, opts.apiKey);
+    }
+
+    if (!resp.ok) {
+      const text = await resp.text();
+      throw normalizeUpstreamError({
+        providerLabel: opts.providerLabel,
+        status: resp.status,
+        rawBody: text,
+        apiKey: opts.apiKey,
+        retryAfter: resp.headers?.get('retry-after'),
+        upstreamRequestId: resp.headers?.get('request-id') ?? resp.headers?.get('x-request-id'),
+      });
+    }
+    if (!resp.body) {
+      throw new HttpException(
+        {
+          error: {
+            message: `${opts.providerLabel} returned no response body for a streaming request.`,
+            type: 'upstream_provider_error',
+            code: 'upstream_invalid_response',
+            upstream_provider: opts.providerLabel,
+          },
+        },
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    const reader = (resp.body as any).getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (true) {
+        let readResult: { done: boolean; value?: Uint8Array };
+        try {
+          readResult = await reader.read();
+        } catch (err: any) {
+          throw networkError(opts.providerLabel, err, controller.signal.aborted, timeoutMs, opts.apiKey);
+        }
+        if (readResult.done) break;
+        buffer += decoder.decode(readResult.value, { stream: true });
+        let idx: number;
+        while ((idx = buffer.indexOf('\n\n')) !== -1) {
+          const rawEvent = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          const dataLines = rawEvent
+            .split('\n')
+            .filter((l) => l.startsWith('data:'))
+            .map((l) => l.slice(5).trimStart());
+          if (dataLines.length) yield dataLines.join('\n');
+        }
+      }
+    } finally {
+      try {
+        reader.releaseLock();
+      } catch {
+        /* already released */
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    opts.externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
 /** A finite, non-negative integer from provider usage, or undefined when absent/garbage. */
 export function usageInt(v: unknown): number | undefined {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined;

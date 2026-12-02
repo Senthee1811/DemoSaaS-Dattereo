@@ -7,6 +7,7 @@ import { signOut } from '@/lib/auth-fetch';
 import { useTheme, type ThemePreference } from '@/lib/theme';
 import { ConfirmDialog } from '@/components/ui/feedback';
 import type { SettingsTab } from '@/components/settings/SettingsView';
+import { GLASS_PANEL } from '@/lib/tokens';
 
 interface AccountMenuProps {
   name: string;
@@ -120,7 +121,7 @@ export function AccountMenu({ name, roleLabel, initials, email, onOpenSettings }
           role="menu"
           aria-label="Account"
           onKeyDown={onMenuKeyDown}
-          className="absolute right-0 top-full mt-2 z-40 w-64 max-w-[calc(100vw-2rem)] p-1.5 rounded-menu border border-line bg-surface shadow-xl"
+          className={`absolute right-0 top-full mt-2 z-40 w-64 max-w-[calc(100vw-2rem)] p-1.5 rounded-menu border border-line shadow-xl ${GLASS_PANEL}`}
         >
           <div className="px-3 py-2 border-b border-line mb-1">
             <p className="text-xs font-semibold text-fg truncate">{name}</p>

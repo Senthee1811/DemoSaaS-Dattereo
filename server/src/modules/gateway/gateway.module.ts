@@ -7,6 +7,7 @@ import { GeminiAdapter } from './adapters/gemini.adapter';
 import { GroqAdapter } from './adapters/groq.adapter';
 import { RateLimitMiddleware } from '@/common/middleware/rate-limit.middleware';
 import { AuthModule } from '@/modules/auth/auth.module';
+import { BillingModule } from '@/modules/billing/billing.module';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { RequestLedgerProcessor } from './request-ledger.processor';
@@ -16,6 +17,7 @@ import { ANOMALY_QUEUE } from '@/modules/anomaly/anomaly.queue';
 @Module({
   imports: [
     AuthModule,
+    BillingModule,
     // Producer side of the anomaly queue (the consumer lives in AnomalyModule)
     BullModule.registerQueueAsync({
       name: ANOMALY_QUEUE,

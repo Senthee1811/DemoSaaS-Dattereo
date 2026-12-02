@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "I like the idea of per-project budget caps and invoiceable usage, but this is an invite-only beta with no track record and no case study showing it actually saves money, so I'm not plugging my production AI traffic into it yet.",
+  "objection": "Security/audit hardening is still in progress and there's no completed compliance audit trail, and my finance and security people would ask for exactly that before I route live provider keys through a third-party gateway.",
+  "would_change_my_mind": "A finished SOC2-ready audit trail, a couple of real customer case studies with actual dollar savings, and streaming support so it works with our real traffic.",
+  "price_too_cheap": 9,
+  "price_cheap": 29,
+  "price_expensive": 99,
+  "price_too_expensive": 249
+}

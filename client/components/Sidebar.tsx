@@ -121,7 +121,9 @@ export function Sidebar({
         />
       )}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-surface border-r border-line flex flex-col h-screen shrink-0 select-none transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+      {/* Glass only while this is a floating overlay (mobile); the static desktop rail sits
+          beside the content rather than over it, so a solid surface is used there instead. */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 max-lg:bg-surface/80 max-lg:backdrop-blur-xl max-lg:backdrop-saturate-150 lg:bg-surface border-r border-line flex flex-col h-screen shrink-0 select-none transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
         isOpenMobile ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
       }`}>
         {/* Brand Header */}

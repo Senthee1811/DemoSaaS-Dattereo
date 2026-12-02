@@ -82,13 +82,31 @@ SpendGuard AI is built around a unified Dattreo brand identity split into two pu
 
 ## 5. Anti-AI-Slop Governance
 
-1. **No Neon / Glow Effects**: Zero blurred colorful blobs (`blur-3xl`, neon radial gradients).
+1. **No Neon / Glow Effects**: Zero blurred colorful blobs (`blur-3xl`, neon radial gradients). This does **not** ban functional frosted glass — see §7 for the one narrow, restrained exception.
 2. **No Generic Purple-to-Blue Gradients**: Color usage is restricted to intentional Dattreo Orange (`#FF6B35`) and verified chart series colors.
 3. **No Proportional Number Jitter**: Every currency, token count, percentage, and latency must use `tabular-nums`.
 4. **No Continuous Bouncing Animations**: Subtle, stateful hover and focus transitions only (150ms duration).
 5. **No Faux Marketing Hyperbole**: Factual, engineering-focused descriptions that explain concrete system behavior.
 
 ---
+
+## 6a. Restrained Glass Chrome (Floating/Sticky Surfaces Only)
+
+Apple's own frosted-glass usage (sub-nav, floating buy bar) is the model: translucent + blurred
+**only** on chrome that floats or sticks over scrolling content, never as a decorative effect on
+content itself. Use the shared `GLASS_PANEL` class string (`client/lib/tokens.ts`) — a translucent
+`bg-surface/80` tint with `backdrop-blur-xl` + `backdrop-saturate-150` — on:
+
+- The sticky dashboard `Header`.
+- Dialogs and alert dialogs (`components/ui/dialog.tsx`, `alert-dialog.tsx`).
+- Floating menus/popovers: `AccountMenu`, `NotificationInbox`, Radix `SelectContent`.
+- The mobile nav drawer (`Sidebar`) only while it floats over the page — the static desktop rail
+  (which sits beside content, not over it) stays solid `bg-surface`.
+
+Never apply glass to: content cards (`.steep-card` / `.anthropic-card`), tables, KPI tiles, form
+fields, or anything that isn't layered over other content. Degrades gracefully to a plain 80%-tint
+surface where `backdrop-filter` is unsupported — still readable on its own, no separate fallback
+needed.
 
 ## 6. Responsive Breakpoint Standards
 

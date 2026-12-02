@@ -1,0 +1,13 @@
+{
+  "id": "P009",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "You want me to route my clients' production OpenAI and Anthropic keys through a brand-new gateway with no security track record and admitted audit gaps — that's a hard no until there's a real SOC2-type story, not a beta invite.",
+  "objection": "No completed security/compliance audit trail yet, and it's an unproven vendor sitting between me and every provider call — if they get breached or go down, that's my clients' data and my uptime on the line, not just mine.",
+  "would_change_my_mind": "A finished, independently verified security and audit hardening pass, plus a track record of other agencies running real client traffic through it without incident for a few months.",
+  "price_too_cheap": 0,
+  "price_cheap": 15,
+  "price_expensive": 60,
+  "price_too_expensive": 150
+}

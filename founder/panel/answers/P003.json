@@ -1,0 +1,13 @@
+{
+  "id": "P003",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "quality",
+  "reason": "My app streams responses to every client — that's basically the whole product — and you're telling me streaming isn't supported yet. That's not a minor gap, that's the thing I'd actually need it for, so right now this just doesn't fit how I ship.",
+  "objection": "No SSE/streaming support means I can't point my real production traffic at this gateway, and the unfinished security/audit hardening makes me nervous about running client API keys through it before that's done.",
+  "would_change_my_mind": "Shipping streaming support and finishing the audit trail — once it can actually sit in front of my production app without breaking the UX, I'd try it.",
+  "price_too_cheap": 3,
+  "price_cheap": 9,
+  "price_expensive": 29,
+  "price_too_expensive": 59
+}

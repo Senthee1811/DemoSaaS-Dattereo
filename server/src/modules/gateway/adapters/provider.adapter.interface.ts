@@ -60,4 +60,20 @@ export interface ProviderAdapter {
     req: GatewayChatRequest,
     decryptedApiKey?: string
   ): Promise<AdapterExecutionResult>;
+
+  /**
+   * Streaming counterpart of execute(). Calls `onDelta` with each piece of new text as it arrives
+   * (Express-agnostic: the gateway owns turning deltas into SSE bytes) and resolves with the same
+   * AdapterExecutionResult shape execute() returns, once the provider's stream ends — so the
+   * gateway's existing cost/settlement/persistence code (built for execute()'s return value) needs
+   * no changes to also work for streaming. `signal` aborts the upstream call (client disconnect,
+   * timeout); a mid-stream failure (including abort) rejects instead of resolving, so the caller
+   * can tell "finished cleanly" from "stopped partway" and bill accordingly.
+   */
+  executeStream?(
+    req: GatewayChatRequest,
+    decryptedApiKey: string | undefined,
+    onDelta: (text: string) => void,
+    signal: AbortSignal,
+  ): Promise<AdapterExecutionResult>;
 }

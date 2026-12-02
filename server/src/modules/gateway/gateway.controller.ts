@@ -16,6 +16,7 @@ import { EncryptionService } from '@/modules/encryption/encryption.service';
 import { PricingService, modelNotPricedError } from '@/modules/pricing/pricing.service';
 import { RedisService } from '@/modules/redis/redis.service';
 import { AuthService } from '@/modules/auth/auth.service';
+import { BillingService } from '@/modules/billing/billing.service';
 import { Public } from '@/modules/auth/decorators/public.decorator';
 import { ChatMessage, GatewayChatRequest } from './adapters/provider.adapter.interface';
 import { resolveAttribution } from './attribution';
@@ -78,6 +79,7 @@ export class GatewayController {
     private readonly pricingService: PricingService,
     private readonly redisService: RedisService,
     private readonly authService: AuthService,
+    private readonly billingService: BillingService,
   ) {}
 
   @Post('completions')
@@ -104,13 +106,6 @@ export class GatewayController {
     ) {
       throw new HttpException(
         { error: { message: 'Missing required parameters: model and a non-empty messages array of {role, content}.', type: 'invalid_request_error' } },
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    if (body.stream) {
-      throw new HttpException(
-        { error: { message: 'Streaming responses are not supported yet. Omit "stream" or set it to false.', type: 'invalid_request_error', code: 'stream_unsupported' } },
         HttpStatus.BAD_REQUEST,
       );
     }
@@ -225,6 +220,10 @@ export class GatewayController {
       sessionDefaultApplication = PLAYGROUND_APPLICATION;
     }
 
+    // An org whose paid subscription lapsed (cancelled, payment failed) is blocked here; an org
+    // that never started one (every current beta org) is unaffected — see assertEntitled.
+    if (resolvedOrgId) await this.billingService.assertEntitled(resolvedOrgId);
+
     // Reject unpriced models before any budget hold or upstream call: an unknown
     // model must never be billed at some other model's rate.
     if (!this.pricingService.isModelPriced(body.model)) {
@@ -244,7 +243,7 @@ export class GatewayController {
       sessionDefaultApplication,
     });
 
-    const result = await this.gatewayService.processChatCompletion({
+    const gatewayRequest = {
       projectId: resolvedProjectId,
       orgId: resolvedOrgId,
       // userId is only trusted from an authenticated session, never from the body
@@ -253,14 +252,24 @@ export class GatewayController {
       messages: body.messages,
       temperature: body.temperature,
       maxTokens,
-      stream: false,
+      stream: body.stream === true,
       clientIp,
       clientSdk,
       gatewayKey: gatewayKeyLimits,
       attribution,
-    });
+    };
+
     if (attribution.ignored.length) res.setHeader('X-SpendGuard-Attribution-Ignored', attribution.ignored.join('; ').slice(0, 500));
 
+    if (gatewayRequest.stream) {
+      // processChatCompletionStream owns `res` directly from here on: it writes SSE headers only
+      // once it's committed to a 200 response (every check above can still throw a normal HTTP
+      // error), then streams chunks and ends the response itself.
+      await this.gatewayService.processChatCompletionStream(gatewayRequest, res);
+      return;
+    }
+
+    const result = await this.gatewayService.processChatCompletion(gatewayRequest);
     const { headers, ...payload } = result;
     for (const [k, v] of Object.entries(headers)) {
       res.setHeader(k, v);

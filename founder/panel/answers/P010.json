@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "timing",
+  "reason": "My app streams responses to users and they straight up say SSE isn't supported yet, so this would break the one thing my product depends on. Pair that with 'security hardening still in progress' and there's no way I'm pointing production provider keys at it right now.",
+  "objection": "No completed security/audit track record yet, and I'd be handing an unproven vendor the keys that gate my OpenAI and Anthropic bills — if that gateway gets compromised or just goes down, my whole app goes down with it.",
+  "would_change_my_mind": "Ship streaming support and finish (and publish) the security/audit hardening with some real track record behind it, then I'd pilot it on a non-critical project first.",
+  "price_too_cheap": 5,
+  "price_cheap": 15,
+  "price_expensive": 50,
+  "price_too_expensive": 120
+}

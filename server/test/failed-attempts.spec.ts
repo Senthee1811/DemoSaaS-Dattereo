@@ -107,7 +107,7 @@ describe('failed upstream calls are audited in request_attempts', () => {
     }
     // the whole row is short, whitelisted scalars
     expect(Object.keys(h.db.attempts[0]).sort()).toEqual(
-      ['billingStatus', 'createdAt', 'durationMs', 'errorClass', 'estimatedCostUsd', 'executionStatus', 'gatewayKeyId', 'httpStatus', 'id', 'model', 'orgId', 'projectId', 'provider', 'upstreamCode', 'upstreamStatus', 'userId'].sort(),
+      ['billingStatus', 'clientId', 'createdAt', 'durationMs', 'errorClass', 'estimatedCostUsd', 'executionStatus', 'gatewayKeyId', 'httpStatus', 'id', 'model', 'orgId', 'projectId', 'provider', 'upstreamCode', 'upstreamStatus', 'userId'].sort(),
     );
   });
 

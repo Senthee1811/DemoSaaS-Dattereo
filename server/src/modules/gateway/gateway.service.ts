@@ -104,6 +104,7 @@ export class GatewayService {
       reqId,
       maxEstimatedCost,
       req.gatewayKey ? { id: req.gatewayKey.id, budgetMonthly: req.gatewayKey.budgetMonthly } : undefined,
+      req.clientId,
     );
     this.metrics?.observe('spendguard_reservation_duration_ms', Number(process.hrtime.bigint() - reserveT0) / 1e6);
 
@@ -395,6 +396,7 @@ export class GatewayService {
       reqId,
       maxEstimatedCost,
       req.gatewayKey ? { id: req.gatewayKey.id, budgetMonthly: req.gatewayKey.budgetMonthly } : undefined,
+      req.clientId,
     );
 
     if (!budgetGuard.canProceed) {
@@ -573,6 +575,7 @@ export class GatewayService {
         orgId,
         projectId: p.req.projectId,
         gatewayKeyId: p.req.gatewayKey?.id ?? null,
+        clientId: p.req.clientId ?? null,
         userId: p.req.userId ?? null,
         provider: p.provider,
         model: p.req.model,
@@ -620,6 +623,7 @@ export class GatewayService {
         projectId: req.projectId,
         userId: req.userId || null,
         gatewayKeyId: req.gatewayKey?.id ?? null,
+        clientId: req.clientId ?? null,
         provider: provider as any,
         model: req.model,
         tokensIn: this.pricingService.estimateTokens(req.messages.map(m => m.content).join(' ')),
@@ -659,6 +663,7 @@ export class GatewayService {
         projectId: req.projectId,
         userId: req.userId || null,
         gatewayKeyId: req.gatewayKey?.id ?? null,
+        clientId: req.clientId ?? null,
         provider: provider as any,
         model: req.model,
         tokensIn: adapterResult.promptTokens,
@@ -679,6 +684,9 @@ export class GatewayService {
         cachedTokensIn: adapterResult.cachedPromptTokens ?? null,
         // CONFIRMED only when the provider reported both counts; otherwise the figures (and the cost) are estimates
         usageStatus: adapterResult.usageEstimated === true ? 'ESTIMATED' : 'CONFIRMED',
+        // From the SAME price snapshot the reservation/settlement used — see PricingService.isModelFree.
+        pricingStatus:
+          reservation.price?.inputPricePerMillion === 0 && reservation.price?.outputPricePerMillion === 0 ? 'FREE' : 'PAID',
         estimatedInputTokens: reservation.estimator.estimatedInputTokens,
         reservedInputTokens: reservation.estimator.reservedInputTokens,
         reservedOutputTokens: reservation.estimator.reservedOutputTokens,

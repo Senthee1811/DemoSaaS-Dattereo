@@ -7,7 +7,7 @@ import { Header } from '@/components/Header';
 import { OverviewView } from '@/components/dashboard/OverviewView';
 import type { SettingsTab } from '@/components/settings/SettingsView';
 import {
-  AlertsView, AuditView, BillingView, HelpCenterModal, InsightsView, KeyVaultView, PlaygroundView, ProductTour, ProjectsView, SdkView, SettingsView, TeamView, WelcomeModal,
+  AlertsView, AuditView, BillingView, ClientsView, HelpCenterModal, InsightsView, KeyVaultView, PlaygroundView, ProductTour, ProjectsView, SdkView, SettingsView, TeamView, WelcomeModal,
   prefetchWorkspacesWhenIdle, readyOrTimeout, viewState,
 } from '@/components/dashboard/lazy-views';
 import { LazyBoundary } from '@/components/ui/LazyBoundary';
@@ -19,6 +19,7 @@ import { useErrorDialog, useToast } from '@/components/ui/feedback';
 import { useHydrated, useLocalStorageValue, useSessionStorageValue, useStoredUser } from '@/lib/client-storage';
 import type { DashboardAnalytics } from '@/lib/types';
 import type { ProjectItem } from '@/components/projects/ProjectsView';
+import type { ClientItem } from '@/components/clients/ClientsView';
 import { PageTransition } from '@/components/ui/motion';
 
 /** GET a JSON endpoint with the session token; rejects on non-2xx. */
@@ -38,7 +39,7 @@ function useEverTrue(flag: boolean): boolean {
 }
 
 const TAB_NAME: Record<NavTab, string> = {
-  overview: 'Overview', insights: 'Cost Insights', projects: 'Projects', keys: 'The key vault', playground: 'The test bench', audit: 'The audit ledger',
+  overview: 'Overview', insights: 'Cost Insights', projects: 'Projects', clients: 'Clients', keys: 'The key vault', playground: 'The test bench', audit: 'The audit ledger',
   alerts: 'Alerts', sdk: 'The SDK guide', team: 'Team', billing: 'Billing', settings: 'Settings',
 };
 
@@ -89,6 +90,7 @@ export default function AppDashboard() {
     }
   }, []);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [clients, setClients] = useState<ClientItem[]>([]);
   const selectedProjectId = projects.some((p) => p.id === rawScopeId) ? rawScopeId : '';
   // Analytics are stored WITH the scope they were fetched for. Figures for another scope are never shown under this scope's name:
   // while a switch is loading the Overview shows its skeleton, not the previous project's numbers.
@@ -192,6 +194,14 @@ export default function AppDashboard() {
     [],
   );
 
+  const fetchClients = useCallback(
+    () =>
+      getJson<{ clients?: ClientItem[] }>('/api/v1/clients')
+        .then((data) => setClients(data.clients || []))
+        .catch((err) => console.error('Failed to fetch clients:', err)),
+    [],
+  );
+
   // Keys state for the activation checklist
   const fetchKeys = useCallback(
     () =>
@@ -236,8 +246,8 @@ export default function AppDashboard() {
   }, []);
 
   const loadAll = useCallback(
-    () => Promise.all([fetchProjects(), fetchKeys(), fetchAnalytics(), fetchUnreadAlerts(), fetchInboxUnread()]),
-    [fetchProjects, fetchKeys, fetchAnalytics, fetchUnreadAlerts, fetchInboxUnread],
+    () => Promise.all([fetchProjects(), fetchClients(), fetchKeys(), fetchAnalytics(), fetchUnreadAlerts(), fetchInboxUnread()]),
+    [fetchProjects, fetchClients, fetchKeys, fetchAnalytics, fetchUnreadAlerts, fetchInboxUnread],
   );
 
   // Manual refresh (button / after mutations) shows the spinner
@@ -330,6 +340,14 @@ export default function AppDashboard() {
             {currentTab === 'projects' && (
               <ProjectsView
                 projects={projects}
+                clients={clients}
+                onRefresh={refreshAll}
+              />
+            )}
+
+            {currentTab === 'clients' && (
+              <ClientsView
+                clients={clients}
                 onRefresh={refreshAll}
               />
             )}

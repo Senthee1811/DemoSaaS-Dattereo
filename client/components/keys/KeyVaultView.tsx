@@ -23,6 +23,7 @@ import { NumberInput } from '@/components/ui/NumberInput';
 import { RATE_LIMIT_RPM, isNumberInRange } from '@/lib/limits';
 import { useScope } from '@/lib/scope';
 import { CredentialProtection } from './CredentialProtection';
+import { McpKeysPanel } from './McpKeysPanel';
 import { Tip } from '@/components/ui/tooltip';
 import { Reveal } from '@/components/ui/motion';
 
@@ -399,6 +400,9 @@ export function KeyVaultView() {
           </div>
         )}
       </div>
+
+      {/* Section 3: MCP API Keys */}
+      <McpKeysPanel />
 
       {/* Modal: Add Provider Key */}
       {showAddProviderKeyModal && (

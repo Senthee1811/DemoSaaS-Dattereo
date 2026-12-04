@@ -1,20 +1,24 @@
 # The pitch every buyer sees
 
-SpendGuard AI is a gateway you put in front of OpenAI, Anthropic, Gemini, and Groq — you point
-your app's AI calls at it instead of calling providers directly.
+SpendGuard AI is a gateway built for agencies that build AI features for multiple clients. You
+point each client project's AI calls at it instead of calling OpenAI, Anthropic, Gemini or Groq
+directly.
 
 You keep and use your own provider API keys (BYOK): SpendGuard doesn't charge for the AI usage
-itself, you still pay OpenAI/Anthropic/etc. directly.
+itself, you still pay providers directly.
 
-Every call is attributed to the project or client it came from, with usage and cost broken out
-per project, so you can invoice a client accurately for their share. A budget limit set per
-project is enforced before a call goes out, not just reported afterward.
+Every call is attributed to the exact client and project it came from, with usage and cost
+broken out per client, so you can invoice each client accurately for their share. You can set a
+hard budget per client that's enforced before a call goes out, not just reported afterward, so a
+client's AI spend can't blow past what they agreed to pay for. It streams responses normally, so
+it doesn't break a chat-style app's UX, and tenant isolation between clients has been verified so
+one client's requests can't see another's data.
 
 It's currently a free, invitation-only closed beta — no subscription price is set yet.
 
-Honest gaps right now: streaming responses (SSE) aren't supported yet, and some security/audit
-hardening work is still in progress — so it isn't recommended today for an app whose production
-traffic streams responses, or that needs a completed compliance audit trail.
+Honest gap right now: so far only one provider (Gemini) has been fully live-verified through the
+real production gateway — OpenAI, Anthropic and Groq support is built but still pending the same
+live verification, so treat multi-provider support as not yet proven in production.
 
-You'd get it by invitation: sign up, connect your provider keys, and point your app's AI calls at
-the gateway URL.
+You'd get it by invitation: sign up, connect your provider keys, set up your clients and their
+budgets, and point each client project's AI calls at the gateway URL.

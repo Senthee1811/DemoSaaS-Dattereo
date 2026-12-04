@@ -19,6 +19,7 @@ export interface AttemptRowJob {
   orgId: string;
   projectId: string;
   gatewayKeyId: string | null;
+  clientId: string | null;
   userId: string | null;
   provider: string;
   model: string;

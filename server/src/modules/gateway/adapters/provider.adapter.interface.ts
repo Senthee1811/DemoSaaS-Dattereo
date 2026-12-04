@@ -13,6 +13,9 @@ export interface GatewayChatRequest {
   temperature?: number;
   maxTokens?: number;
   stream?: boolean;
+  /** The project's client assignment AT THE TIME this request was admitted, resolved server-side
+   * from the trusted gateway-key/project chain. Never client-supplied. Null = unattributed. */
+  clientId?: string | null;
   clientIp?: string;
   clientSdk?: string;
   /** Spend attribution resolved by the controller (key-assigned values win over client headers). */

@@ -19,6 +19,7 @@ import {
   Compass,
   Settings2,
   Lightbulb,
+  Building2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Tip } from '@/components/ui/tooltip';
@@ -27,8 +28,9 @@ import { prefetchOverlay, prefetchTab } from '@/components/dashboard/lazy-views'
 export type NavTab = 
   | 'overview' 
   | 'insights'
-  | 'projects' 
-  | 'keys' 
+  | 'projects'
+  | 'clients'
+  | 'keys'
   | 'playground' 
   | 'audit' 
   | 'alerts' 
@@ -79,6 +81,7 @@ export function Sidebar({
         { id: 'overview', label: 'Overview', icon: LayoutDashboard },
         { id: 'insights', label: 'Cost Insights', icon: Lightbulb },
         { id: 'projects', label: 'Projects & Budgets', icon: FolderKanban },
+        { id: 'clients', label: 'Clients', icon: Building2 },
         { id: 'playground', label: 'Test Bench', icon: FlaskConical, badge: 'Live' },
       ],
     },

@@ -1,13 +1,13 @@
 {
   "id": "P007",
-  "buys": false,
+  "buys": true,
   "purchases_first_month": 0,
-  "reason_code": "habit",
-  "reason": "I already hacked together a wrapper script that tags every call with the client project and tells me the cost breakdown, so a gateway that does the same thing isn't solving a problem I still have.",
-  "objection": "No SSE streaming support is a dealbreaker — half my clients' apps stream responses, so I can't point production traffic at this even if I wanted to, and the 'security/audit hardening in progress' line makes me nervous about routing client API keys through it at all.",
-  "would_change_my_mind": "Ship streaming support and a finished audit trail, then show me it catches something my own script misses — otherwise it's just my spreadsheet with a prettier UI.",
+  "reason_code": "trust",
+  "reason": "It's free to try right now so there's no real risk in connecting one client through it, but I run OpenAI, Anthropic, Gemini and Groq across different client projects and only Gemini is actually proven in production here, so I can't call this a 'yes' for my whole book of clients yet, just a pilot on the one client where Gemini fits.",
+  "objection": "If a client's hard budget gets hit mid-project and the gateway just cuts the call off in production, that's a support ticket and an awkward call with the client's finance person that I have to own, and the pitch doesn't say how that's surfaced or whether I get warned before it happens.",
+  "would_change_my_mind": "Seeing OpenAI, Anthropic and Groq live-verified in production the same way Gemini is, plus a clear answer on what happens to the client's app and who gets notified when a budget cap is hit mid-call.",
   "price_too_cheap": 5,
   "price_cheap": 15,
-  "price_expensive": 40,
-  "price_too_expensive": 80
+  "price_expensive": 49,
+  "price_too_expensive": 100
 }

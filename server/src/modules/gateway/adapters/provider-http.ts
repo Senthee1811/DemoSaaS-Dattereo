@@ -316,7 +316,11 @@ export async function* postProviderStream(opts: ProviderStreamOptions): AsyncGen
           throw networkError(opts.providerLabel, err, controller.signal.aborted, timeoutMs, opts.apiKey);
         }
         if (readResult.done) break;
-        buffer += decoder.decode(readResult.value, { stream: true });
+        // Normalize CRLF to LF: confirmed against the real API that Gemini's SSE events are
+        // delimited by "\r\n\r\n", not the bare "\n\n" OpenAI/Anthropic/Groq send. Without this,
+        // the \n\n split below never matches a Gemini event and every chunk is silently dropped
+        // (see docs/engineering/PROVIDER_DEPLOYMENT_VERIFICATION.md).
+        buffer += decoder.decode(readResult.value, { stream: true }).replace(/\r\n/g, '\n');
         let idx: number;
         while ((idx = buffer.indexOf('\n\n')) !== -1) {
           const rawEvent = buffer.slice(0, idx);
@@ -328,6 +332,13 @@ export async function* postProviderStream(opts: ProviderStreamOptions): AsyncGen
           if (dataLines.length) yield dataLines.join('\n');
         }
       }
+      // Flush a final event left in the buffer without a trailing blank-line delimiter (a
+      // provider that doesn't terminate its last SSE event with "\n\n" before closing the body).
+      const dataLines = buffer
+        .split('\n')
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).trimStart());
+      if (dataLines.length) yield dataLines.join('\n');
     } finally {
       try {
         reader.releaseLock();

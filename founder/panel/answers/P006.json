@@ -1,13 +1,13 @@
 {
   "id": "P006",
-  "buys": false,
-  "purchases_first_month": 0,
-  "reason_code": "need",
-  "reason": "My app streams responses to users, and you're telling me straight up that streaming isn't supported yet, so this would break the exact UX I can't afford to break. BYOK and per-project budget caps sound great on paper, but if I can't actually route my production traffic through it, there's nothing to buy yet.",
-  "objection": "SSE streaming isn't supported, so putting this in front of my real traffic means breaking the thing users actually notice.",
-  "would_change_my_mind": "Ship streaming support (and finish the audit/security hardening) so I can point my actual production calls at it without degrading the UX.",
-  "price_too_cheap": 9,
-  "price_cheap": 29,
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "trust",
+  "reason": "I literally sent a client an AI invoice this week I wasn't sure was right, so per-client attribution plus a budget that's enforced before the call goes out, not just reported after, is exactly the hole in my process. It's free beta and BYOK, so trying it costs me nothing but setup time.",
+  "objection": "Only Gemini has actually been live-verified in the real gateway — my clients are split across OpenAI, Anthropic and Groq too, and those are 'built but not yet proven.' I'm not routing my biggest clients' traffic through something unverified and finding out the hard way when an invoice is wrong again.",
+  "would_change_my_mind": "Live production verification on OpenAI and Anthropic specifically, since that's most of my client mix, not just Gemini.",
+  "price_too_cheap": 15,
+  "price_cheap": 39,
   "price_expensive": 99,
-  "price_too_expensive": 300
+  "price_too_expensive": 199
 }

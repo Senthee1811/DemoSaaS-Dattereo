@@ -1,13 +1,13 @@
 {
   "id": "P019",
-  "buys": false,
-  "purchases_first_month": 0,
-  "reason_code": "need",
-  "reason": "My app streams responses to users every single day - that's the whole UX - and they're telling me upfront streaming isn't supported yet, so this just doesn't work for my real traffic right now.",
-  "objection": "I already got burned once by a surprise provider bill, so I like the idea of per-project budget caps, but I'm not routing my production AI calls through something that breaks streaming and still has security/audit hardening in progress.",
-  "would_change_my_mind": "Ship working SSE streaming support and finish the security/audit hardening, then I'd actually try pointing a slice of traffic at it.",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "trust",
+  "reason": "It's free and invite-only right now, and it's solving the exact thing I already screw up by hand in a spreadsheet, so I'd sign up and point one low-stakes client project at it to see if it holds up. I'm not calling it a win yet.",
+  "objection": "We run OpenAI, Anthropic, Gemini and Groq across different clients, and only Gemini has actually been proven live in production — the rest is 'built but not verified,' which is exactly the kind of claim that falls apart the first time a real client's traffic hits it. I've already had a key leak and a wrong invoice; I'm not betting a client relationship on unverified plumbing.",
+  "would_change_my_mind": "OpenAI and Anthropic (the providers most of my clients actually use) fully live-verified in production the same way Gemini is, plus a real price so I know what I'm actually signing up for long-term.",
   "price_too_cheap": 5,
-  "price_cheap": 15,
-  "price_expensive": 49,
-  "price_too_expensive": 150
+  "price_cheap": 19,
+  "price_expensive": 79,
+  "price_too_expensive": 200
 }

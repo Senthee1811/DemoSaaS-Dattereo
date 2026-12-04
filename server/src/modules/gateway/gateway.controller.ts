@@ -125,6 +125,7 @@ export class GatewayController {
 
     let resolvedProjectId: string;
     let resolvedOrgId: string | undefined;
+    let resolvedClientId: string | null = null;
     let actingUserId: string | undefined;
     let gatewayKeyLimits: GatewayChatRequest['gatewayKey'];
     let keyAssignment: { application: string | null; team: string | null } = { application: null, team: null };
@@ -134,8 +135,9 @@ export class GatewayController {
       // ---- 1. SpendGuard virtual gateway key ----
       const gwKey = await this.prisma.gatewayApiKey.findUnique({
         where: { hashedSecret: this.encryptionService.hashToken(rawKey) },
-        // The owning org travels with the request so failed-call audit rows need no extra lookup
-        include: { project: { select: { orgId: true } } },
+        // The owning org and client assignment travel with the request: trusted, never re-derived
+        // from anything the caller sends (failed-call audit rows need no extra lookup either).
+        include: { project: { select: { orgId: true, clientId: true } } },
       });
 
       if (!gwKey) throw authError('Invalid SpendGuard Gateway API key.');
@@ -178,6 +180,7 @@ export class GatewayController {
       // The key — not any client-supplied header/body field — decides the project
       resolvedProjectId = gwKey.projectId;
       resolvedOrgId = (gwKey as any).project?.orgId;
+      resolvedClientId = (gwKey as any).project?.clientId ?? null;
       keyAssignment = { application: (gwKey as any).application ?? null, team: (gwKey as any).team ?? null };
       gatewayKeyLimits = {
         id: gwKey.id,
@@ -203,7 +206,7 @@ export class GatewayController {
 
       const project = await this.prisma.project.findFirst({
         where: { id: requestedProjectId, orgId: user.orgId },
-        select: { id: true },
+        select: { id: true, clientId: true },
       });
       if (!project) {
         throw new HttpException(
@@ -214,6 +217,7 @@ export class GatewayController {
 
       resolvedProjectId = project.id;
       resolvedOrgId = user.orgId;
+      resolvedClientId = project.clientId ?? null;
       actingUserId = user.id;
       // Dashboard-session traffic (the Playground) is attributed by SERVER policy, not by anything the browser claims.
       // The user has no key assignment, so without this their test spend would be indistinguishable from real traffic.
@@ -246,6 +250,9 @@ export class GatewayController {
     const gatewayRequest = {
       projectId: resolvedProjectId,
       orgId: resolvedOrgId,
+      // Resolved server-side from the trusted gateway-key/dashboard-session -> project chain
+      // above; never taken from the request body or any header.
+      clientId: resolvedClientId,
       // userId is only trusted from an authenticated session, never from the body
       userId: actingUserId,
       model: body.model,

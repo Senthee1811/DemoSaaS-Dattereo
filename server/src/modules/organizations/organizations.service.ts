@@ -30,6 +30,7 @@ export class OrganizationsService {
         _count: {
           select: { requests: true },
         },
+        client: { select: { id: true, name: true } },
       },
     });
 
@@ -77,6 +78,7 @@ export class OrganizationsService {
           utilizationPct,
           requestCount: p._count.requests,
           createdAt: p.createdAt,
+          client: p.client ? { id: p.client.id, name: p.client.name } : null,
         };
       }),
     );
@@ -101,6 +103,13 @@ export class OrganizationsService {
       throw new ConflictException(`A project with slug '${slug}' already exists in this organization`);
     }
 
+    // The client, if given, must belong to the same organization — never trust a bare ID.
+    if (dto.clientId) {
+      const client = await this.prisma.client.findFirst({ where: { id: dto.clientId, orgId } });
+      if (!client) throw new BadRequestException('Client not found in this organization');
+      if (!client.isActive) throw new BadRequestException('Cannot assign an archived client to a project');
+    }
+
     const project = await this.prisma.project.create({
       data: {
         orgId,
@@ -110,6 +119,7 @@ export class OrganizationsService {
         budgetMonthly,
         budgetHardBlockEnabled: dto.budgetHardBlockEnabled !== false,
         logRequestContent: dto.logRequestContent === true,
+        clientId: dto.clientId ?? null,
       },
     });
 

@@ -100,6 +100,30 @@ describe('Gemini streaming', () => {
     expect(result.completionTokens).toBe(54);
     expect(result.reasoningTokens).toBe(50);
   });
+
+  // Regression for the real-API CRLF bug found during live verification (Milestone 1B): Gemini's
+  // actual SSE stream delimits events with "\r\n\r\n", not the bare "\n\n" every mock above uses.
+  // Before the fix in provider-http.ts, this silently yielded zero chunks and zero usage.
+  it('CRLF-delimited events (the real API behavior) are parsed, not silently dropped', async () => {
+    const events = [
+      `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Ro' }] } }] })}`,
+      `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'me.' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 4 } })}`,
+    ];
+    global.fetch = jest.fn(async () => new Response(events.map((e) => `${e}\r\n\r\n`).join(''), { status: 200, headers: { 'content-type': 'text/event-stream' } })) as any;
+    const adapter = new GeminiAdapter(pricing);
+    const { deltas, result } = await collectDeltas((onDelta) => adapter.executeStream({ ...base, model: 'gemini-2.5-flash' }, 'AIzaSyFAKEKEYFORTESTING1234567890', onDelta, new AbortController().signal));
+    expect(deltas).toEqual(['Ro', 'me.']);
+    expect(result).toMatchObject({ responseText: 'Rome.', promptTokens: 8, completionTokens: 4, usageEstimated: false, finishReason: 'stop' });
+  });
+
+  it('a final event with no trailing blank-line delimiter is still flushed, not lost', async () => {
+    const body = `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Rome.' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 4 } })}`;
+    global.fetch = jest.fn(async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })) as any;
+    const adapter = new GeminiAdapter(pricing);
+    const { deltas, result } = await collectDeltas((onDelta) => adapter.executeStream({ ...base, model: 'gemini-2.5-flash' }, 'AIzaSyFAKEKEYFORTESTING1234567890', onDelta, new AbortController().signal));
+    expect(deltas).toEqual(['Rome.']);
+    expect(result).toMatchObject({ responseText: 'Rome.', promptTokens: 8, completionTokens: 4, usageEstimated: false });
+  });
 });
 
 describe('cancellation', () => {

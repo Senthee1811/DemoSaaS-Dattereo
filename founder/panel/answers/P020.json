@@ -3,11 +3,11 @@
   "buys": true,
   "purchases_first_month": 1,
   "reason_code": "need",
-  "reason": "My actual pain is invoicing clients accurately for their slice of API spend, and right now I'm doing that by hand in a spreadsheet that's always a little wrong. Per-project cost attribution plus a budget cap that blocks a call before it happens is something my spreadsheet literally cannot do, so I'll plug it into one client's non-streaming backend work and see if it holds up.",
-  "objection": "I already half-solve this with LiteLLM for free and my cloud FinOps tool claims to cover it too, so I'm not convinced this earns a line item once the free beta ends — and the fact that streaming isn't supported yet means I can't touch most of my actual client apps with it anyway.",
-  "would_change_my_mind": "SSE/streaming support shipping, plus a clear, cheap per-client or usage-based price once beta ends that's obviously less hassle than my spreadsheet or LiteLLM.",
-  "price_too_cheap": 5,
-  "price_cheap": 15,
-  "price_expensive": 40,
-  "price_too_expensive": 75
+  "reason": "I've already had a key leak across a client project and I'm hand-rolling attribution in a spreadsheet, so hard per-client budget enforcement plus clean invoicing is a real pain point this actually fixes, not a nice-to-have.",
+  "objection": "Only Gemini is actually live-verified through production -- my clients are split across OpenAI, Anthropic and Groq too, so 'built but not verified' means I can't trust it for the accounts that matter yet, and there's nothing stopping Portkey or my own cloud's FinOps tool from shipping the same per-client attribution and burying a small player like this.",
+  "would_change_my_mind": "Live production verification on OpenAI and Anthropic (not just Gemini), plus a clear answer on what makes this defensible once a bigger platform decides to copy the client-attribution feature.",
+  "price_too_cheap": 15,
+  "price_cheap": 40,
+  "price_expensive": 120,
+  "price_too_expensive": 250
 }

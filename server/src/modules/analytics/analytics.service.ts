@@ -31,7 +31,7 @@ export class AnalyticsService {
     const firstDayOfMonth = utcMonthStart(now);
 
     // 1. Spend Summary
-    const [monthAgg, anomalyCount, blockedCount, totalProjects, anomalyPendingCount, overrunAgg] = await Promise.all([
+    const [monthAgg, anomalyCount, blockedCount, totalProjects, anomalyPendingCount, overrunAgg, freeRequestCount, paidRequestCount] = await Promise.all([
       this.prisma.request.aggregate({
         where: { ...where, createdAt: { gte: firstDayOfMonth }, isBlocked: false },
         _sum: { costEstimate: true, totalTokens: true },
@@ -57,6 +57,13 @@ export class AnalyticsService {
         where: { ...where, createdAt: { gte: firstDayOfMonth }, isBlocked: false, reservationOverrunUsd: { gt: 0 } },
         _sum: { reservationOverrunUsd: true },
         _count: { id: true },
+      }),
+      // Requests against a $0/$0 catalog model this month — see PricingService.isModelFree.
+      this.prisma.request.count({
+        where: { ...where, createdAt: { gte: firstDayOfMonth }, isBlocked: false, pricingStatus: 'FREE' },
+      }),
+      this.prisma.request.count({
+        where: { ...where, createdAt: { gte: firstDayOfMonth }, isBlocked: false, pricingStatus: 'PAID' },
       }),
     ]);
 
@@ -167,6 +174,10 @@ export class AnalyticsService {
         anomalyPendingCount,
         reservationOverrunCount: overrunAgg._count.id || 0,
         reservationOverrunUsd: Number(Number(overrunAgg._sum.reservationOverrunUsd || 0).toFixed(6)),
+        // Requests against a $0/$0 catalog model (not "cost happened to be $0"); NULL/pre-existing
+        // rows are excluded from both counts, so they need not sum to totalRequests.
+        freeRequestCount,
+        paidRequestCount,
       },
       dailySpend,
       modelBreakdown,

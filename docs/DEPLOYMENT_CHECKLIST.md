@@ -42,6 +42,8 @@ Client:
 - [ ] `GET /health/diagnostics` (header `X-Health-Token`) → `status: ok`, every queue lists a worker, `pricingCache.stale: false`
 - [ ] Prometheus scrapes `/health/metrics`; the alerts in PRODUCTION_READINESS §5 exist (especially `ledger_write_failures_total{stage="queue_journal_only"}`, no-worker, notification backlog, unreconciled exposure, stale prices)
 - [ ] Log shipping is on; spot-check that no prompt text, API key, webhook secret or full destination URL appears in the logs
+- [ ] **HTTPS/TLS terminates in front of both the backend and frontend** — this app has no built-in TLS; a reverse proxy or platform load balancer must terminate it, matching `TRUST_PROXY` above. Confirm `https://<host>/health/ready` succeeds and plain `http://` either redirects or is not reachable from outside the proxy.
+- [ ] **MCP endpoint reachable over the hosted URL**: `POST https://<host>/api/v1/mcp` with a real `McpApiKey` returns a valid `initialize` response (same check as `docs/engineering/MCP_CLIENT_VERIFICATION.md`, run against the hosted host instead of `localhost`). This is the one check in this checklist that only becomes meaningful once a host is reachable from outside the local machine — local Docker alone cannot stand in for it.
 
 ## 6. Credentials and integrations
 - [ ] Create a **low-limit** key for each provider you intend to support and store it in a test project's vault

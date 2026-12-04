@@ -78,6 +78,19 @@ agency/client-attribution framing is the one that moved the simulated buy rate f
 This is the single most-cited objection in simulated buyer testing and is stated here exactly as
 plainly as in every internal engineering doc — no multi-provider claim is made beyond this.
 
+## 8a. Free model strategy
+
+A catalog-level classification (FREE / PAID / CREDIT_SUBSIDIZED / UNKNOWN) distinguishes a
+genuinely free-tier model from a promotional credit or an unverified price — never silently
+treated as zero-cost. Agencies can browse this catalog, save a preferred model per organization
+or per project (project overrides org, both advisory-only — never read by the gateway's actual
+request handling, so a saved preference can't silently redirect a client's traffic), and see the
+distinction in the Test Bench UI. Separately: an audit of every internal "AI-powered" feature
+(recommendations, anomaly explanations, forecasting) found **none currently call an LLM** — all
+are deterministic/statistical today — so there is no internal-AI-vs-customer-usage billing
+question to solve yet; this is disclosed rather than glossed over. See
+`docs/product/FREE_MODEL_STRATEGY.md`.
+
 ## 9. Beta offer
 
 See `founder/beta/BETA_OFFER.md` for full scope, onboarding, and exit criteria. Summary: free,
@@ -88,7 +101,10 @@ available but unverified, agency/client attribution and MCP as the core new capa
 
 - 3 of 4 providers not independently live-verified (credential-blocked, not a code defect).
 - No SpendGuard-hosted staging/production environment — self-hosted only, for now.
-- MCP not yet tested with a real third-party client application over a network.
+- MCP verified with a real MCP SDK client (initialize, tool discovery, authenticated calls,
+  invalid-input rejection, cross-tenant safety, revoked-key rejection) over real HTTP against the
+  live Docker container — but still localhost, not yet a genuinely separate third-party client
+  (e.g. Claude Desktop) reaching a non-localhost deployment (`docs/engineering/MCP_CLIENT_VERIFICATION.md`).
 - No real customer validation yet — `founder/panel/results.md`'s 35% buy rate is a **simulated**
   panel, not real agencies; `AGENCY_VALIDATION_PLAN.md` is the plan to get the real version.
 - No price set; `PRICING_HYPOTHESIS.md` is a reasoned starting range, not a commitment.

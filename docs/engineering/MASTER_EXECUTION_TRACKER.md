@@ -14,6 +14,56 @@ Docker-verified / Staging-verified / Blocked / Complete.
 | 6 — Final Beta Pitch Preparation | **Complete, built on pre-existing founder/ research from outside this session** | `founder/beta/*.md` — see that section below for what was newly written vs. synthesized from `founder/status-update-2026-12-03.md` and `founder/panel/results-update-2026-12-03.md`, which already existed in the working tree before this phase began |
 | 4.5 — Agent-Assisted Setup & Zero-Cost Usage (additional milestone) | **Complete, unit/integration-tested + Docker-verified** | See section below. `docs/product/AGENT_ASSISTED_SETUP.md`, `docs/product/FREE_TIER_AND_ZERO_COST_USAGE.md` |
 | 4.6 — Free Model Strategy, Option C (additional milestone) | **Complete, unit/integration-tested + Docker-verified** | See section below. `docs/product/FREE_MODEL_STRATEGY.md` |
+| 7 — Final Re-Audit (2026-12-04, Master Prompt re-execution) | **Complete for everything not externally blocked** | See "2026-12-04 re-audit" section below. New: `docs/engineering/MCP_CLIENT_VERIFICATION.md` |
+
+## 2026-12-04 re-audit (Phases 0–10 of the "Final Engineering Execution & Beta Readiness" master prompt)
+
+Re-ran the full mandate as a fresh audit, not a blind re-implementation — per the mandate's own
+"audit first, execute only on a confirmed gap" instruction, no new engineering gap was found, so
+no new product code was written this session. What changed:
+
+- **Phase 0/1 (Git/PR)**: `main` confirmed fully in sync with `origin/main`; both `feat/MCP`
+  (PR #19, commits `5b40d44`/`49c22ce`) and `feat/free-model-strategy` (PR #20) merged; clean
+  working tree; no duplicate PR created. `gh` CLI unavailable in this environment — CI status not
+  independently re-checked via API, only via local test/build re-runs.
+- **Phase 4 (providers)**: re-checked all 4 providers directly against their own APIs (not just
+  through our gateway) — Gemini `200 OK`, OpenAI/Anthropic/Groq all `401` with provider-native
+  rejection messages (expired/invalid key). 4th consecutive session with the same finding.
+- **Phase 5 (MCP)**: new real-SDK-client verification against the live Docker container — see
+  `docs/engineering/MCP_CLIENT_VERIFICATION.md`. Strengthens, does not replace, the existing
+  protocol/unit test coverage.
+- **Phase 6 (financial/security/reliability)**: no new audit findings; full suite re-run clean
+  (1,052/0/120, one isolated-and-reproduced-clean transient flake in `notifications.spec.ts`).
+- **Phase 7 (staging)**: confirmed no staging environment exists; `docs/DEPLOYMENT_CHECKLIST.md`
+  (pre-existing, thorough — env vars, migrations, Redis, health checks, reliability drills,
+  rollback) reviewed and found still accurate; not re-executed (no authorized target).
+- **Phase 8 (real agency validation)**: confirmed `founder/beta/AGENCY_VALIDATION_PLAN.md`
+  (pre-existing) already covers the mandate's required interview/qualification content; not
+  executed (no real external agency contacts available to this session).
+- **Phase 9 (beta readiness)**: `docs/release/BETA_READINESS_REPORT.md` and `RELEASE_BLOCKERS.md`
+  updated in place with this session's fresh evidence. **Verdict unchanged: CONDITIONAL GO.**
+- **Phase 10 (pitch)**: `founder/beta/FINAL_BETA_PITCH.md` updated with a Free Model Strategy
+  section (previously missing) and the strengthened MCP verification status; no other claim
+  changed.
+
+## 2026-12-04, second pass — "External Beta Validation & Pilot Readiness"
+
+A same-day follow-up mandate explicitly scoped to move toward *externally* verifiable readiness,
+not another feature cycle. No source code was touched; new artifacts only:
+
+- `docs/engineering/PROVIDER_LIVE_VERIFICATION_PROCEDURE.md` (new) — a ready-to-run, two-layer
+  (adapter-level + gateway-level) procedure for OpenAI/Anthropic/Groq, reusing the existing
+  `test/live/providers.live.ts` harness; not executed (credentials still rejected, checked once).
+- `docs/product/FREE_MODEL_STRATEGY.md` — appended an execution-behavior truth table re-verifying
+  "advisory-only" by direct `grep` evidence rather than by restating the prior session's claim.
+- `docs/DEPLOYMENT_CHECKLIST.md` — added an HTTPS/TLS-termination item and an MCP-endpoint-over-
+  the-hosted-URL item, both previously absent despite being in the original mandate's staging
+  checklist.
+- `founder/beta/OUTREACH_MATERIALS.md` (new) — outreach message, follow-up, and pre-call
+  qualification checklist for `AGENCY_VALIDATION_PLAN.md`'s 5-10 real agencies; tracking table
+  starts empty, no contact made.
+- `RELEASE_BLOCKERS.md`, `docs/release/BETA_READINESS_REPORT.md`, `docs/product/FEATURE_TRUTH_MATRIX.md`
+  updated with this pass's evidence. **Verdict unchanged: CONDITIONAL GO.**
 
 ## Phase 4 detail (re-verification, not re-implementation)
 

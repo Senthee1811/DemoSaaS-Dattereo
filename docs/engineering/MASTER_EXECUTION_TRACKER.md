@@ -183,9 +183,15 @@ the pitch changes again (e.g., once MCP and/or another provider go live), not ev
 
 ## Overall remaining risks (be honest)
 
-1. **3 of 4 providers still have no live verification** — purely credential-blocked, flagged in
-   every milestone (now six sessions running), unchanged by anything engineering can do without
-   the user supplying keys.
+1. **2 of 4 providers still have no verification at all (OpenAI, Anthropic)** — purely
+   credential-blocked, flagged in every milestone, unchanged by anything engineering can do
+   without the user supplying keys. **2026-12-04 correction**: Groq is now reported as
+   API-level verified (auth + real completion succeed against Groq's own API) but not yet
+   gateway-level verified (reservation/settlement/streaming/attribution through
+   `GatewayController`/`GatewayService` has not been run for it) — this session's own direct
+   check of `server/.env`'s current key still got `401`, a discrepancy recorded in
+   `RELEASE_BLOCKERS.md` item 8 rather than resolved silently. Only Gemini has completed both
+   layers.
 2. **MCP not yet verified against a real third-party client over a real network** — now verified
    against the actual rebuilt Docker container (not just the host-compiled backend), via the
    SDK's own client/server pair, and via a real UI (the new MCP Keys panel); still missing a
@@ -210,3 +216,15 @@ the pitch changes again (e.g., once MCP and/or another provider go live), not ev
 - A dashboard "MCP Keys" panel (`client/components/keys/McpKeysPanel.tsx`) — create/list/revoke
   with one-time secret reveal, closing the Phase 4.6 gap. Frontend typecheck/lint/build all pass;
   live-verified (key creation) against the rebuilt Docker container.
+
+## 2026-12-04, provider status correction
+
+Reported: Gemini and Groq successfully tested; OpenAI and Anthropic pending. Gemini's status is
+unchanged (full gateway-level verification). Groq's is a genuine upgrade from "not verified" to
+"API-level verified" (auth + real completion against Groq's own API) — **not** yet equal to
+Gemini's gateway-level (reservation/settlement/streaming/attribution) verification, which no
+session has run for Groq. This session's own direct check of `server/.env`'s current
+`GROQ_API_KEY` returned `401 invalid_api_key`, recorded as a discrepancy rather than silently
+resolved — see `RELEASE_BLOCKERS.md` item 8 and `docs/release/BETA_READINESS_REPORT.md`'s
+"provider status correction" section for the full matrix and reasoning. No source code changed;
+no claim of "all four providers verified" is made anywhere. Verdict: **CONDITIONAL GO, unchanged.**

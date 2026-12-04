@@ -70,13 +70,15 @@ agency/client-attribution framing is the one that moved the simulated buy rate f
 
 | Provider | Status |
 |---|---|
-| Gemini | Live-verified, Docker-verified, non-streaming and streaming |
+| Gemini | Live-verified, Docker-verified, non-streaming and streaming (full gateway lifecycle: reservation, settlement, attribution) |
+| Groq | **API-level verified (2026-12-04)** — authentication and a real completion succeed against Groq's own API. Gateway-level lifecycle (reservation/settlement/streaming/attribution) not yet independently verified — a narrower, genuine step forward from "mock-tested only," not equivalent to Gemini's full verification |
 | OpenAI | Implemented, mock-tested only — live verification blocked on valid credentials |
 | Anthropic | Implemented, mock-tested only — live verification blocked on valid credentials |
-| Groq | Implemented, mock-tested only — live verification blocked on valid credentials |
 
 This is the single most-cited objection in simulated buyer testing and is stated here exactly as
-plainly as in every internal engineering doc — no multi-provider claim is made beyond this.
+plainly as in every internal engineering doc — no multi-provider claim is made beyond these exact
+distinctions. "API-level verified" and "live-verified" are deliberately different terms for
+different evidence; Groq earns the former, not yet the latter.
 
 ## 8a. Free model strategy
 
@@ -99,7 +101,8 @@ available but unverified, agency/client attribution and MCP as the core new capa
 
 ## 10. Known limitations
 
-- 3 of 4 providers not independently live-verified (credential-blocked, not a code defect).
+- 2 of 4 providers (OpenAI, Anthropic) not independently verified at all (credential-blocked, not
+  a code defect). Groq is API-level verified but not yet gateway-lifecycle verified (2026-12-04).
 - No SpendGuard-hosted staging/production environment — self-hosted only, for now.
 - MCP verified with a real MCP SDK client (initialize, tool discovery, authenticated calls,
   invalid-input rejection, cross-tenant safety, revoked-key rejection) over real HTTP against the

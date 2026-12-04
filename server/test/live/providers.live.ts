@@ -105,5 +105,23 @@ describe('live provider contracts', () => {
       expect([400, 404, 502]).toContain(e!.getStatus());
       expect(JSON.stringify(e!.getResponse())).not.toContain(key);
     });
+
+    check('a real stream delivers incremental chunks and a final usage summary', async () => {
+      const adapter: any = t.adapter();
+      let firstChunkMs: number | null = null;
+      let chunkCount = 0;
+      let text = '';
+      const t0 = Date.now();
+      const controller = new AbortController();
+      const final = await adapter.executeStream(req(t.model), key, (delta: string) => {
+        if (firstChunkMs === null) firstChunkMs = Date.now() - t0;
+        chunkCount++;
+        text += delta;
+      }, controller.signal);
+      expect(chunkCount).toBeGreaterThan(0);
+      expect(text.length).toBeGreaterThan(0);
+      expect(final.totalTokens).toBe(final.promptTokens + final.completionTokens);
+      record(t.name, 'stream time-to-first-chunk', 'PASS', `${firstChunkMs}ms, ${chunkCount} chunks, usageEstimated=${final.usageEstimated === true}`);
+    });
   }
 });

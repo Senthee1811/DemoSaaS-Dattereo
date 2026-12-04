@@ -319,9 +319,17 @@ export class AuditService {
    * to avoid loading the full table into memory for large orgs.
    * Per Step 8: "Build a paginated/streamed CSV export endpoint."
    */
-  async generateCsv(orgId: string, projectId?: string): Promise<string> {
+  async generateCsv(orgId: string, projectId?: string, clientId?: string): Promise<string> {
     const where: any = { project: { orgId } };
     if (projectId) where.projectId = projectId;
+    if (clientId) {
+      // Must belong to the caller's own org; otherwise fail closed rather than silently ignore it.
+      const client = await this.prisma.client.findFirst({ where: { id: clientId, orgId } });
+      if (!client) throw new BadRequestException('Client not found in this organization');
+      // Filters the request's CAPTURED attribution (never the project's current client), same as
+      // every other client-scoped read in this codebase.
+      where.clientId = clientId;
+    }
 
     const headers = [
       'Request ID',
@@ -345,6 +353,8 @@ export class AuditService {
       'Reserved (USD)',
       'Reservation Overrun (USD)',
       'Usage Status',
+      // Appended for Milestone 2A: existing column positions above are unchanged.
+      'Client Name',
     ];
 
     const escapeCsv = (val: any) => {
@@ -369,6 +379,7 @@ export class AuditService {
         include: {
           project: { select: { name: true } },
           user: { select: { name: true, email: true } },
+          client: { select: { name: true } },
         },
       });
 
@@ -400,6 +411,8 @@ export class AuditService {
             r.reservedCostUsd != null ? Number(r.reservedCostUsd).toFixed(6) : '',
             Number(r.reservationOverrunUsd ?? 0).toFixed(6),
             escapeCsv(r.usageStatus ?? ''),
+            // Unattributed historical/non-client usage is explicit, never blank or guessed.
+            escapeCsv(r.client?.name || 'Unattributed'),
           ].join(','),
         );
       }

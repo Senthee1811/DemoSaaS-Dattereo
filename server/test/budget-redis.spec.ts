@@ -46,11 +46,16 @@ function budgetServiceFor(redis: RedisService, project: any, prismaExtra: any = 
       findUnique: jest.fn(async () => project),
       update: jest.fn(async () => ({})),
     },
+    client: {
+      findUnique: jest.fn(async () => null),
+    },
     ...prismaExtra,
   };
   const dispatch: any = { dispatch: jest.fn(async () => ({ status: 'IN_APP' })) };
   return { budget: new BudgetService(prisma, redis, dispatch), prisma, dispatch };
 }
+
+const clientRow = (budgetMonthly: number | null, isActive = true) => ({ budgetMonthly, isActive });
 
 const projectRow = (id: string, budgetMonthly: number, extra: any = {}) => ({
   id, name: id, isBlocked: false, budgetMonthly, budgetHardBlockEnabled: true, logRequestContent: false, ...extra,
@@ -84,6 +89,7 @@ withRedis('budget holds against real Redis', () => {
   const spendOf = async (projectId: string) => (await redis.getProjectSpend(projectId)) ?? -1;
   const heldOf = async (b: ReturnType<RedisService['projectMonthBucket']>) =>
     (await raw.hvals(b.holdsKey)).reduce((a, v) => a + Number(v), 0);
+  const spendOfBucket = async (b: ReturnType<RedisService['projectMonthBucket']>) => Number((await raw.get(b.spendKey)) ?? 0);
 
   describe('concurrent reservation races', () => {
     it('50 parallel reservations against a $1.00 cap admit exactly 8 x $0.125, never more', async () => {
@@ -222,6 +228,81 @@ withRedis('budget holds against real Redis', () => {
       await redis.settleHold(`req_${a}_1`, 0.25, [ba]);
       expect(await spendOf(a)).toBeCloseTo(0.25, 9);
       expect(await spendOf(b)).toBe(0);
+      expect(ba.spendKey).not.toBe(bb.spendKey);
+    });
+  });
+
+  describe('Milestone 2A: client-level hard budget (same atomic engine, no second ledger)', () => {
+    it('a client with no configured budget has no client-level cap: reservation uses only the project bucket', async () => {
+      const p = newId('client-nocap-p');
+      const c = newId('client-nocap-c');
+      const { budget, prisma } = budgetServiceFor(redis, projectRow(p, 10), { client: { findUnique: jest.fn(async () => clientRow(null)) } });
+      const out = await budget.reserveCapacity(p, `req_${p}`, 5, undefined, c);
+      expect(out.canProceed).toBe(true);
+      expect(prisma.client.findUnique).toHaveBeenCalledWith({ where: { id: c }, select: { budgetMonthly: true, isActive: true } });
+      // no client bucket was ever created: spend never recorded under a client key
+      expect(await raw.exists(redis.clientMonthBucket(c, null).spendKey)).toBe(0);
+    });
+
+    it('a configured client budget blocks a request before upstream execution once exhausted', async () => {
+      const p = newId('client-cap-p');
+      const c = newId('client-cap-c');
+      const { budget } = budgetServiceFor(redis, projectRow(p, 1000), { client: { findUnique: jest.fn(async () => clientRow(1.0)) } });
+      const first = await budget.reserveCapacity(p, `req_${p}_1`, 1.0, undefined, c);
+      expect(first.canProceed).toBe(true);
+      const second = await budget.reserveCapacity(p, `req_${p}_2`, 0.01, undefined, c);
+      expect(second.canProceed).toBe(false);
+      expect(second.blockCode).toBe('client_budget_exceeded');
+      expect(second.isHardBlocked).toBe(false); // soft-reject this one request, not a project-wide freeze
+    });
+
+    it('project, key, and client budgets all participate in the SAME atomic reservation; whichever is tightest binds', async () => {
+      const p = newId('client-multi-p');
+      const key = newId('client-multi-key');
+      const c = newId('client-multi-c');
+      // project cap is generous, key cap is generous, client cap is the tightest
+      const { budget } = budgetServiceFor(redis, projectRow(p, 1000), { client: { findUnique: jest.fn(async () => clientRow(0.5)) } });
+      const out = await budget.reserveCapacity(p, `req_${p}`, 0.5, { id: key, budgetMonthly: 100 }, c);
+      expect(out.canProceed).toBe(true);
+      const over = await budget.reserveCapacity(p, `req_${p}_2`, 0.01, { id: key, budgetMonthly: 100 }, c);
+      expect(over.canProceed).toBe(false);
+      expect(over.blockCode).toBe('client_budget_exceeded');
+      // project and key buckets were NOT charged by the rejected request (all-or-nothing across buckets)
+      expect(await heldOf(redis.keyMonthBucket(key, 100))).toBeCloseTo(0.5, 9);
+    });
+
+    it('an archived client\'s budget is not enforced (ignored, not a block)', async () => {
+      const p = newId('client-archived-p');
+      const c = newId('client-archived-c');
+      const { budget } = budgetServiceFor(redis, projectRow(p, 1000), { client: { findUnique: jest.fn(async () => clientRow(0.01, false)) } });
+      const out = await budget.reserveCapacity(p, `req_${p}`, 5, undefined, c);
+      expect(out.canProceed).toBe(true);
+    });
+
+    it('settlement and release use the SAME client bucket the reservation was made with — reservation identity is fixed at admission', async () => {
+      const p = newId('client-identity-p');
+      const c = newId('client-identity-c');
+      const { budget } = budgetServiceFor(redis, projectRow(p, 1000), { client: { findUnique: jest.fn(async () => clientRow(5.0)) } });
+      const guard = await budget.reserveCapacity(p, `req_${p}`, 1.0, undefined, c);
+      expect(guard.canProceed).toBe(true);
+      await budget.settleHold(guard.hold!, 0.4);
+      expect(await spendOfBucket(redis.clientMonthBucket(c, 5.0))).toBeCloseTo(0.4, 9);
+      // a second settle/release against the SAME hold is a no-op (idempotent), even though the
+      // "current" client assignment could have changed in the database by now — the hold's own
+      // buckets (captured at admission) are what settlement touches, never a re-derived one.
+      await budget.releaseHold(guard.hold!);
+      expect(await spendOfBucket(redis.clientMonthBucket(c, 5.0))).toBeCloseTo(0.4, 9);
+    });
+
+    it('two different clients never share a bucket, even under concurrent load', async () => {
+      const p = newId('client-tenant-p');
+      const ca = newId('client-tenant-a');
+      const cb = newId('client-tenant-b');
+      const ba = redis.clientMonthBucket(ca, 0.25);
+      const bb = redis.clientMonthBucket(cb, 0.25);
+      expect((await redis.reserveHold(`req_${ca}_1`, 0.25, [ba]))!.status).toBe('reserved');
+      expect((await redis.reserveHold(`req_${ca}_2`, 0.125, [ba]))!.status).toBe('rejected');
+      expect((await redis.reserveHold(`req_${cb}_1`, 0.25, [bb]))!.status).toBe('reserved');
       expect(ba.spendKey).not.toBe(bb.spendKey);
     });
   });

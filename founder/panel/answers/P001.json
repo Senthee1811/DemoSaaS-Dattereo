@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "trust",
-  "reason": "I like the idea of per-project budget caps and invoiceable usage, but this is an invite-only beta with no track record and no case study showing it actually saves money, so I'm not plugging my production AI traffic into it yet.",
-  "objection": "Security/audit hardening is still in progress and there's no completed compliance audit trail, and my finance and security people would ask for exactly that before I route live provider keys through a third-party gateway.",
-  "would_change_my_mind": "A finished SOC2-ready audit trail, a couple of real customer case studies with actual dollar savings, and streaming support so it works with our real traffic.",
+  "reason": "My whole reason to want this is that I juggle OpenAI, Anthropic, Gemini and Groq across different clients, and you're telling me only Gemini has actually been proven live in production. The other three providers are exactly the ones I'd be betting client invoices on, so right now this is a single-provider tool wearing a multi-provider pitch.",
+  "objection": "You never answer the thing I actually think about: when a client hits their hard budget mid-project, what does their app see — a hard error, a silent fallback, a 402? And who's on the hook to explain that outage to the client's finance person, me or you? That's the exact Slack ping I'm trying to avoid, and the pitch is silent on it.",
+  "would_change_my_mind": "Get OpenAI, Anthropic and Groq live-verified in a real production gateway the same way Gemini is, and spell out exactly what a client's app experiences the moment their budget cap is hit.",
   "price_too_cheap": 9,
-  "price_cheap": 29,
-  "price_expensive": 99,
-  "price_too_expensive": 249
+  "price_cheap": 25,
+  "price_expensive": 79,
+  "price_too_expensive": 150
 }

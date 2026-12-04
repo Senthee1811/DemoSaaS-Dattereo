@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "trust",
-  "reason": "The whole reason I'd even look at this is the audit trail for our SOC2 and client security questionnaires, and the pitch itself says that work isn't done yet, so right now it solves a problem I don't have (cost attribution) and skips the one I do (proving to auditors who touched what).",
-  "objection": "If I wire my provider keys through a beta gateway whose own security/audit hardening is admittedly incomplete, I'm trading one key-leak risk for another, and if this does work there's nothing stopping Portkey or Vercel from shipping the same attribution layer next quarter and I've built on a dead product.",
-  "would_change_my_mind": "A finished, documented audit trail (who called what, when, with which key) that I could actually hand to an auditor or a client's security team, plus streaming support so I'm not blocked from pointing production traffic at it.",
-  "price_too_cheap": 15,
-  "price_cheap": 39,
-  "price_expensive": 129,
-  "price_too_expensive": 350
+  "reason": "I'm not routing real client production traffic through a beta gateway when only one of the four providers my clients actually use has been proven to work live. If Gemini's the only thing verified end to end, this isn't ready for what I need it for.",
+  "objection": "What happens if the gateway goes down mid-project or one client's data leaks into another client's stream — I'm the one who has to explain that to the client, not SpendGuard.",
+  "would_change_my_mind": "OpenAI, Anthropic and Groq all live-verified in production the same way Gemini is, plus some kind of uptime track record before I point real client traffic at it.",
+  "price_too_cheap": 5,
+  "price_cheap": 15,
+  "price_expensive": 50,
+  "price_too_expensive": 150
 }

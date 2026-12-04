@@ -43,12 +43,45 @@ model Organization {
 
   users         User[]
   projects      Project[]
+  clients       Client[]
   subscription  Subscription?
   recommendations       Recommendation[]
   notificationChannels  NotificationChannel[]
   notificationDeliveries NotificationDelivery[]
+  mcpApiKeys    McpApiKey[]
 
   @@map("organizations")
+}
+
+/// An agency's end customer. Sits between Organization and Project: Organization -> Client -> Project.
+/// Archived (isActive: false), never hard-deleted, so historical financial attribution on `requests`
+/// and `request_attempts` is never destroyed — mirrors Project's own "isBlocked" freeze pattern rather
+/// than introducing a new deletion semantic.
+model Client {
+  id            String   @id @default(uuid())
+  orgId         String   @map("org_id")
+  name          String
+  slug          String
+  /// Hard monthly cap in USD when set; null = no client-level budget enforced (opt-in, like a
+  /// gateway key's own budgetMonthly).
+  budgetMonthly Decimal? @map("budget_monthly") @db.Decimal(12, 4)
+  /// Agency markup, in percent, applied ONLY when computing a billable/invoice amount for
+  /// reporting (see ClientsService.getClientSpend). Null or 0 = bill at actual provider cost.
+  /// NEVER used by the budget/reservation engine, which always reasons in actual provider cost —
+  /// a markup could otherwise silently let a client's real spend exceed its own configured cap.
+  markupPercent Decimal? @map("markup_percent") @db.Decimal(6, 2)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  projects      Project[]
+  requests      Request[]
+  requestAttempts RequestAttempt[]
+
+  @@unique([orgId, slug])
+  @@index([orgId])
+  @@map("clients")
 }
 
 // Isolated billing domain — no relation into cost-engine tables beyond Organization
@@ -111,6 +144,10 @@ model UserSession {
 model Project {
   id                     String            @id @default(uuid())
   orgId                  String            @map("org_id")
+  /// Optional agency-client assignment. NULL = unassigned (every project before this feature, and
+  /// any project an agency chooses not to attribute to a client). Reassigning this does NOT rewrite
+  /// already-persisted requests' captured clientId — see Request.clientId.
+  clientId               String?           @map("client_id")
   name                   String
   slug                   String
   description            String?
@@ -125,6 +162,7 @@ model Project {
   updatedAt              DateTime          @updatedAt @map("updated_at")
 
   organization           Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  client                 Client?           @relation(fields: [clientId], references: [id], onDelete: SetNull)
   providerKeys           ProviderApiKey[]
   gatewayKeys            GatewayApiKey[]
   requests               Request[]
@@ -135,6 +173,7 @@ model Project {
 
   @@unique([orgId, slug])
   @@index([orgId])
+  @@index([clientId])
   @@map("projects")
 }
 
@@ -201,12 +240,40 @@ model GatewayApiKey {
   @@map("gateway_api_keys")
 }
 
+/// A credential for the read-only MCP integration (Phase 1/2, MCP architecture mandate).
+/// Organization-scoped (not project-scoped, unlike GatewayApiKey): an MCP tool call reports on an
+/// organization's clients/projects/spend, not a single project's gateway traffic. Same secret
+/// format and hashing as GatewayApiKey (EncryptionService.generateGatewaySecret/hashToken), just a
+/// different prefix ("sg_mcp_...") — no new crypto introduced.
+model McpApiKey {
+  id           String    @id @default(uuid())
+  orgId        String    @map("org_id")
+  name         String
+  keyPrefix    String    @map("key_prefix")
+  hashedSecret String    @unique @map("hashed_secret")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdById  String?   @map("created_by_id")
+  lastUsedAt   DateTime? @map("last_used_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  revokedAt    DateTime? @map("revoked_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([hashedSecret])
+  @@map("mcp_api_keys")
+}
+
 model Request {
   id              String       @id
   projectId       String       @map("project_id")
   userId          String?      @map("user_id")
   /// Gateway key that made the request (null for dashboard-session requests). Per-key spend reconciles from this.
   gatewayKeyId    String?      @map("gateway_key_id")
+  /// Snapshot of the project's client assignment AT ADMISSION TIME, resolved server-side from the
+  /// trusted gateway-key -> project chain (never client-supplied). Immutable after creation: a later
+  /// project-to-client reassignment never rewrites this row, so historical reporting stays accurate.
+  clientId        String?      @map("client_id")
   provider        ProviderType
   model           String
   tokensIn        Int          @map("tokens_in")
@@ -243,6 +310,11 @@ model Request {
   /// completion usage. ESTIMATED = at least one was missing and SpendGuard's own estimate was used. NULL = rows from
   /// before this column existed (unknown; never backfilled with a guess).
   usageStatus     String?      @map("usage_status") @db.VarChar(16)
+  /// Whether the model's catalog price was $0/$0 (FREE) or not (PAID) at the moment this request was priced,
+  /// from the SAME price snapshot the reservation and settlement used. NULL = rows from before this column
+  /// existed (unknown; never backfilled with a guess). A model with no catalog price never reaches this far:
+  /// PricingService.requireModelPrice fails closed before any reservation is attempted.
+  pricingStatus   String?      @map("pricing_status") @db.VarChar(8)
   /// Estimator validation (no content stored): the raw prompt-token estimate, the amount reserved after the provider
   /// safety margin, the output tokens reserved, and which estimator produced them.
   estimatedInputTokens Int?    @map("estimated_input_tokens")
@@ -254,6 +326,7 @@ model Request {
   project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user            User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   gatewayKey      GatewayApiKey? @relation(fields: [gatewayKeyId], references: [id], onDelete: SetNull)
+  client          Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
   auditLogs       AuditLog[]
 
   @@index([projectId, createdAt])
@@ -264,6 +337,7 @@ model Request {
   @@index([anomalyStatus, createdAt])
   @@index([projectId, application, createdAt])
   @@index([projectId, team, createdAt])
+  @@index([clientId, createdAt])
   @@map("requests")
 }
 
@@ -381,6 +455,8 @@ model RequestAttempt {
   projectId        String       @map("project_id")
   gatewayKeyId     String?      @map("gateway_key_id")
   userId           String?      @map("user_id")
+  /// Same admission-time snapshot semantics as Request.clientId.
+  clientId         String?      @map("client_id")
   provider         ProviderType
   model            String
   /// SpendGuard classification, e.g. upstream_auth_failed, upstream_rate_limited, upstream_timeout,
@@ -410,12 +486,14 @@ model RequestAttempt {
   createdAt        DateTime     @default(now()) @map("created_at")
 
   project          Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  client           Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
 
   @@index([orgId, createdAt])
   @@index([projectId, createdAt])
   @@index([gatewayKeyId, createdAt])
   @@index([errorClass])
   @@index([orgId, billingStatus, reconciledStatus])
+  @@index([clientId, createdAt])
   @@map("request_attempts")
 }
 

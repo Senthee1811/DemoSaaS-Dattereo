@@ -223,7 +223,13 @@ describe('timeout covers the whole response, not just the headers', () => {
     global.fetch = stallingBody() as any;
     const started = Date.now();
     const e = await errorOf(post);
-    expect(Date.now() - started).toBeLessThan(2000);
+    // shortcut: bound generously (not tightly, against a 60ms configured timeout) because the full
+    // suite runs test files in parallel and timer-firing jitter under that CPU contention has been
+    // observed up to ~4.4s; the regression this guards against is a multi-minute hang (the budget
+    // hold TTL, BUDGET_HOLD_TTL_MS, defaults to at least 5 minutes), so 8s still proves the abort
+    // fires promptly rather than silently falling back to that hang. Tighten if timer precision in
+    // this test environment improves.
+    expect(Date.now() - started).toBeLessThan(8000);
     expect(e.getStatus()).toBe(504);
     expect(body(e)).toMatchObject({ code: 'upstream_timeout', upstream_provider: 'OpenAI' });
   });

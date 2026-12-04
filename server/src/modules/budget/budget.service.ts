@@ -18,7 +18,7 @@ export interface BudgetGuardrailResult {
   /** Project opted in to storing prompt/response previews (privacy: default false). */
   logRequestContent?: boolean;
   /** Machine-readable reason when blocked by a cap other than the project's monthly budget. */
-  blockCode?: 'key_budget_exceeded';
+  blockCode?: 'key_budget_exceeded' | 'client_budget_exceeded';
   /** Present when the request may proceed; settle or release it by request ID. */
   hold?: BudgetHold;
 }
@@ -171,6 +171,10 @@ export class BudgetService {
     requestId: string,
     maxEstimatedCost: number,
     gatewayKey?: GatewayKeyLimits,
+    /** The request's admission-time client attribution (see GatewayChatRequest.clientId). The
+     * client's own budgetMonthly is re-read from the database here — never trusted from the
+     * caller — same pattern as the project's own budget above. */
+    clientId?: string | null,
   ): Promise<BudgetGuardrailResult> {
     try {
       const project = await this.prisma.project.findUnique({
@@ -201,15 +205,27 @@ export class BudgetService {
 
       const budgetMonthly = Number(project.budgetMonthly);
 
+      // A configured, active client budget participates in the SAME atomic reservation as the
+      // project/key buckets below — not a second check-then-increment, not a separate engine.
+      // Re-read from the database rather than trusted from the caller, same as the project above.
+      let client: { budgetMonthly: any; isActive: boolean } | null = null;
+      if (clientId) {
+        client = await this.prisma.client.findUnique({ where: { id: clientId }, select: { budgetMonthly: true, isActive: true } });
+      }
+
       // Atomic per-request hold via Redis Lua script (expired holds are dropped first).
-      // Every cap is checked in the same script: the project's monthly budget and,
-      // for gateway-key traffic, the key's own monthly budget. With hard-block off
-      // the project bucket is tracked but uncapped (soft overage).
+      // Every cap is checked in the same script: the project's monthly budget, the key's own
+      // monthly budget (gateway-key traffic), and the client's own monthly budget (when
+      // configured and active). With hard-block off the project bucket is tracked but uncapped
+      // (soft overage); a client/key with no configured budget has no cap on its own bucket.
       const buckets = [
         this.redisService.projectMonthBucket(projectId, project.budgetHardBlockEnabled ? budgetMonthly : null),
       ];
       if (gatewayKey) {
         buckets.push(this.redisService.keyMonthBucket(gatewayKey.id, gatewayKey.budgetMonthly));
+      }
+      if (clientId && client?.isActive && client.budgetMonthly != null) {
+        buckets.push(this.redisService.clientMonthBucket(clientId, Number(client.budgetMonthly)));
       }
       const reservation = await this.redisService.reserveHold(requestId, maxEstimatedCost, buckets);
 
@@ -234,6 +250,20 @@ export class BudgetService {
           isHardBlocked: false,
           blockCode: 'key_budget_exceeded',
           blockReason: `This API key's monthly budget of ${cap.toFixed(4)} would be exceeded (worst-case cost ${maxEstimatedCost.toFixed(4)}, remaining ${remaining.toFixed(4)}).`,
+          budgetMonthly,
+          currentMonthlySpend: 0,
+          utilizationPct: 100,
+        };
+      }
+
+      if (reservation.status === 'rejected' && reservation.failedBucket?.name === 'client_monthly') {
+        const cap = reservation.failedBucket.cap ?? 0;
+        const remaining = Math.max(0, cap - reservation.spend - reservation.held);
+        return {
+          canProceed: false,
+          isHardBlocked: false,
+          blockCode: 'client_budget_exceeded',
+          blockReason: `This client's monthly budget of ${cap.toFixed(4)} would be exceeded (worst-case cost ${maxEstimatedCost.toFixed(4)}, remaining ${remaining.toFixed(4)}).`,
           budgetMonthly,
           currentMonthlySpend: 0,
           utilizationPct: 100,

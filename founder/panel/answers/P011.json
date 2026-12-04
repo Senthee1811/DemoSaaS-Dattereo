@@ -2,12 +2,12 @@
   "id": "P011",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "need",
-  "reason": "I already hacked together a spreadsheet that splits our AI costs by client, and it's good enough for where we're at. We're not burning enough on OpenAI/Anthropic calls yet that I need to rip out my own system and plug a third-party gateway in front of production traffic.",
-  "objection": "No streaming support is the real blocker — half our AI features stream responses to the UI, so I can't even route that traffic through it without breaking the product. And 'security/audit hardening in progress' on something sitting in front of my provider keys makes me want to wait and watch, not connect it today.",
-  "would_change_my_mind": "If it supported SSE streaming and had the audit/security work finished, plus one of our clients actually disputed an invoice because my spreadsheet split was wrong — that would make the pain real enough to switch.",
-  "price_too_cheap": 9,
-  "price_cheap": 19,
-  "price_expensive": 49,
-  "price_too_expensive": 99
+  "reason_code": "trust",
+  "reason": "I run OpenAI, Anthropic, Gemini and Groq across different client projects, and this says only Gemini has actually been verified live in production. The other three are the exact providers I'd need working before I'd route real client traffic through a third party in front of my keys.",
+  "objection": "If OpenAI/Anthropic/Groq break or misattribute cost on a live client call, I'm the one eating the surprise bill or explaining it to the client, and 'built but not yet verified' is precisely the kind of claim that burned me before.",
+  "would_change_my_mind": "Seeing OpenAI and Anthropic actually live-verified through the real gateway, with a couple of agencies like mine running real client traffic through it for a month without a billing or isolation incident.",
+  "price_too_cheap": 10,
+  "price_cheap": 35,
+  "price_expensive": 90,
+  "price_too_expensive": 180
 }

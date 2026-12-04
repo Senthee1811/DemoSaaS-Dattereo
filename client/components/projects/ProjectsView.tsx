@@ -33,14 +33,17 @@ export interface ProjectItem {
   currentWeeklySpend: number;
   utilizationPct: number;
   requestCount: number;
+  client?: { id: string; name: string } | null;
 }
 
 interface ProjectsViewProps {
   projects: ProjectItem[];
+  /** For the "assign to client" picker; omit to hide that control entirely. */
+  clients?: { id: string; name: string; isActive: boolean }[];
   onRefresh: () => void;
 }
 
-export function ProjectsView({ projects: allProjects, onRefresh }: ProjectsViewProps) {
+export function ProjectsView({ projects: allProjects, clients = [], onRefresh }: ProjectsViewProps) {
   // Global scope: show the scoped project only (All projects = every project)
   const { scopeId } = useScope();
   const projects = scopeId ? allProjects.filter((p) => p.id === scopeId) : allProjects;
@@ -57,6 +60,7 @@ export function ProjectsView({ projects: allProjects, onRefresh }: ProjectsViewP
   const [description, setDescription] = useState('');
   const [budgetMonthly, setBudgetMonthly] = useState('1000');
   const [budgetHardBlockEnabled, setBudgetHardBlockEnabled] = useState(true);
+  const [clientId, setClientId] = useState<string>('');
 
   // Aggregate Metrics
   const totalAllocation = projects.reduce((acc, p) => acc + Number(p.budgetMonthly || 0), 0);
@@ -125,12 +129,20 @@ export function ProjectsView({ projects: allProjects, onRefresh }: ProjectsViewP
           budgetHardBlockEnabled
         })
       });
-      if (res.ok) {
-        setEditingProject(null);
-        onRefresh();
+      if (!res.ok) throw new Error(await readApiError(res, 'The project could not be updated.'));
+      if (clientId !== (editingProject.client?.id ?? '')) {
+        const assignRes = await authFetch('/api/v1/clients/assign-project', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectId: editingProject.id, clientId: clientId || null }),
+        });
+        if (!assignRes.ok) throw new Error(await readApiError(assignRes, 'The client assignment could not be saved.'));
       }
+      setEditingProject(null);
+      onRefresh();
     } catch (err) {
       console.error('Failed to update project:', err);
+      toast.error('Could not save changes', err instanceof Error ? err.message : undefined);
     } finally {
       setIsSubmitting(false);
     }
@@ -223,6 +235,9 @@ export function ProjectsView({ projects: allProjects, onRefresh }: ProjectsViewP
                         {proj.description && (
                           <div className="text-label text-fg-secondary mt-0.5 line-clamp-1 max-w-xs" title={proj.description}>{proj.description}</div>
                         )}
+                        {proj.client && (
+                          <Badge tone="info" className="mt-1">{proj.client.name}</Badge>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -273,6 +288,7 @@ export function ProjectsView({ projects: allProjects, onRefresh }: ProjectsViewP
                               setEditingProject(proj);
                               setBudgetMonthly(String(proj.budgetMonthly));
                               setBudgetHardBlockEnabled(proj.budgetHardBlockEnabled);
+                              setClientId(proj.client?.id ?? '');
                             }}
                             className="p-1.5 text-fg-secondary hover:text-fg hover:bg-surface-muted rounded-full transition-colors"
                           >
@@ -422,6 +438,21 @@ export function ProjectsView({ projects: allProjects, onRefresh }: ProjectsViewP
             </div>
 
             <div className="space-y-4 text-xs">
+              {clients.length > 0 && (
+                <div>
+                  <label className="font-semibold text-fg block mb-1.5">Client</label>
+                  <select
+                    value={clientId}
+                    onChange={(e) => setClientId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-field border border-sg-border text-xs text-fg bg-parchment-ivory focus:outline-none focus:border-accent"
+                  >
+                    <option value="">Unassigned</option>
+                    {clients.filter((c) => c.isActive || c.id === clientId).map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="font-semibold text-fg block mb-1.5">Monthly Allocation (USD) *</label>
                 <NumberInput

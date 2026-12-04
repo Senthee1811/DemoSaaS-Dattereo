@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "trust",
-  "reason": "My AI spend is already outrunning my team, and the per-project budget cutoff is exactly the headache my spreadsheet can't solve, but routing my actual app traffic through a gateway that admits the security/audit work isn't done and can't even handle streaming yet is too big a risk for something I'd be running in production.",
-  "objection": "No streaming support and unfinished security hardening means I'd be trusting an unproven, invite-only beta with the live calls my product depends on.",
-  "would_change_my_mind": "Ship streaming support and finish the security/audit hardening, then I'd sign up the same week.",
-  "price_too_cheap": 0,
-  "price_cheap": 29,
-  "price_expensive": 99,
-  "price_too_expensive": 250
+  "reason": "I bill maybe $2k a year off AI work for a couple clients, and you want me to route their production keys and their traffic through a brand new gateway where three of the four providers I'd actually need aren't even live-verified yet. That's not a tool decision, that's a liability decision, and I'm not making it on a beta.",
+  "objection": "Only Gemini has been proven through the real production path - OpenAI, Anthropic and Groq are 'built but not verified,' which for a multi-provider agency is most of what I'd actually use. 'Tenant isolation verified' from a vendor with no track record isn't something I can take on faith with client data and client-funded spend running through it.",
+  "would_change_my_mind": "All four providers live-verified in production, plus something independent backing the tenant-isolation claim - a security review, a pen test writeup, anything beyond their own word - and even then I'd pilot it on one low-stakes client before trusting it with real budgets.",
+  "price_too_cheap": 5,
+  "price_cheap": 20,
+  "price_expensive": 60,
+  "price_too_expensive": 120
 }

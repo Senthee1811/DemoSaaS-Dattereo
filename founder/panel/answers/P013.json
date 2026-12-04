@@ -2,12 +2,12 @@
   "id": "P013",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "quality",
-  "reason": "The second I read 'streaming responses aren't supported yet' I'm out — my app streams every AI response to users, so pointing my calls at this gateway today would just break the UX my customers already expect.",
-  "objection": "No streaming support means it can't actually sit in front of my production traffic yet, and I can't risk breaking live responses just to get per-client cost attribution.",
-  "would_change_my_mind": "Ship SSE/streaming support (and finish the security/audit hardening, since I invoice clients and need a clean trail) — then I'd actually try routing a project through it.",
-  "price_too_cheap": 10,
-  "price_cheap": 40,
-  "price_expensive": 150,
-  "price_too_expensive": 300
+  "reason_code": "need",
+  "reason": "Right now we don't have enough AI client work to justify adopting a new tool just for attribution - I've got maybe 2-3 clients with real AI usage, so I'm still fine eyeballing it in my spreadsheet even if I've gotten it wrong once.",
+  "objection": "Only Gemini is actually live-verified through the real gateway - we're an OpenAI/Anthropic shop mostly, so if I route production traffic through this and the \"built but not verified\" providers break or misattribute a call, I'm the one explaining a wrong invoice to a client again, which is the exact problem I already have.",
+  "would_change_my_mind": "If OpenAI and Anthropic support were fully live-verified in production (not just Gemini) and we had enough concurrent AI client projects that manual spreadsheet splitting actually hurt, I'd sign up for the beta to try it on one client first.",
+  "price_too_cheap": 5,
+  "price_cheap": 15,
+  "price_expensive": 40,
+  "price_too_expensive": 75
 }

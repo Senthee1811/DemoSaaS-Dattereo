@@ -266,6 +266,18 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
     return this.getModelPrice(modelName) !== undefined;
   }
 
+  /**
+   * True only when the catalog price for this model is exactly $0 input AND $0 output. Distinct
+   * from "unpriced" (no row at all, which fails closed via requireModelPrice/modelNotPricedError
+   * before a request ever reaches this check) and from "this particular request happened to cost
+   * $0" (e.g. zero output tokens on a paid model) — this reflects the MODEL's catalog price, not
+   * one request's computed cost, so a paid model never gets mislabeled FREE just because a given
+   * call produced no billable tokens.
+   */
+  isModelFree(config: ModelPricingConfig): boolean {
+    return config.inputPricePerMillion === 0 && config.outputPricePerMillion === 0;
+  }
+
   /** Price or throw 400 model_not_priced. Never bill an unknown model at another model's rate. */
   private requirePrice(modelName: string): ModelPricingConfig {
     const config = this.getModelPrice(modelName);

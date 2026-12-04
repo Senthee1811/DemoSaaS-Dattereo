@@ -85,6 +85,6 @@ export class InsightsScheduler implements OnApplicationBootstrap {
   ],
   controllers: [InsightsController],
   providers: [AttemptRetentionService, RollupService, InsightsDataService, AttributionService, ForecastService, InvestigationService, ModelComparisonService, RecommendationsService, InsightsProcessor, InsightsScheduler],
-  exports: [RecommendationsService, RollupService],
+  exports: [RecommendationsService, RollupService, ForecastService],
 })
 export class InsightsModule {}

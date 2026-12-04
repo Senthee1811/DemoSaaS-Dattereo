@@ -35,6 +35,11 @@ export class CreateProjectDto {
   @IsBoolean()
   logRequestContent?: boolean;
 
+  /** Optional agency-client assignment, verified to belong to the caller's org before saving. */
+  @IsOptional()
+  @IsUUID()
+  clientId?: string;
+
   /**
    * Legacy and ignored: weekly budgets are not enforced, so the value is never stored or
    * returned. Still accepted so existing clients do not start failing.

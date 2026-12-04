@@ -3,11 +3,11 @@
   "buys": true,
   "purchases_first_month": 1,
   "reason_code": "need",
-  "reason": "Finance pings me every month about why the OpenAI or Anthropic bill jumped, and this is literally built to stop that before it happens, not just report it after the fact. It's free right now, so trying it on one project costs me nothing but time.",
-  "objection": "There's no case study or any proof this actually saves money in production yet, it's an invite-only beta with zero track record, so I don't know if the budget enforcement actually holds up or if I'm the case study.",
-  "would_change_my_mind": "A real example from another team showing the spend caps actually fired before a bill blew up, or at least a couple months of it running clean on a non-critical project of mine",
+  "reason": "I've had a key leak before and I never figured out which client actually owed what, so if a teammate says this fixes that I'll plug one project into the free beta and see what happens.",
+  "objection": "You're telling me only Gemini has actually been proven to work through the real gateway in production — my clients are split across OpenAI, Anthropic, Gemini and Groq, so this basically only covers a quarter of my real traffic right now.",
+  "would_change_my_mind": "Show me OpenAI, Anthropic and Groq live-verified through the same production gateway, not just built — then I'll move more than one client onto it.",
   "price_too_cheap": 9,
   "price_cheap": 29,
   "price_expensive": 99,
-  "price_too_expensive": 249
+  "price_too_expensive": 299
 }

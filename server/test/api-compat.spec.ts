@@ -126,8 +126,9 @@ describe('audit log API', () => {
       'Request ID', 'Timestamp (UTC)', 'Project Name', 'User Name', 'User Email', 'AI Provider', 'Model', 'Prompt Tokens', 'Completion Tokens', 'Total Tokens',
       'Cost Estimate (USD)', 'Latency (ms)', 'HTTP Status', 'Is Anomaly', 'Anomaly Reason', 'Is Hard Blocked',
     ]);
-    // Appended in Phase 1 (anomaly/reservation) and Phase 2.4 (usage status); earlier positions never move
-    expect(cols.slice(16)).toEqual(['Anomaly Status', 'Reserved (USD)', 'Reservation Overrun (USD)', 'Usage Status']);
+    // Appended in Phase 1 (anomaly/reservation), Phase 2.4 (usage status), and Milestone 2A
+    // (client attribution); earlier positions never move.
+    expect(cols.slice(16)).toEqual(['Anomaly Status', 'Reserved (USD)', 'Reservation Overrun (USD)', 'Usage Status', 'Client Name']);
     expect(line).toContain('"PENDING"');
     expect(line.split(',')).toHaveLength(cols.length); // every row has a value (possibly empty) for every column
   });

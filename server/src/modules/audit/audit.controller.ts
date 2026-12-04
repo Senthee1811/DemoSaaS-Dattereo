@@ -115,9 +115,10 @@ export class AuditController {
   async exportCsv(
     @CurrentUser() user: AuthenticatedUser,
     @Query('projectId') projectId: string,
+    @Query('clientId') clientId: string,
     @Res() res: Response,
   ) {
-    const csvContent = await this.auditService.generateCsv(user.orgId, projectId);
+    const csvContent = await this.auditService.generateCsv(user.orgId, projectId, clientId);
     const filename = `spendguard-audit-export-${new Date().toISOString().slice(0, 10)}.csv`;
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

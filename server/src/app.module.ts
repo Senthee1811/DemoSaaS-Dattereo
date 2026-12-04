@@ -14,6 +14,8 @@ import { AnomalyModule } from './modules/anomaly/anomaly.module';
 import { BudgetModule } from './modules/budget/budget.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { ClientsModule } from './modules/clients/clients.module';
+import { McpModule } from './modules/mcp/mcp.module';
 import { KeysModule } from './modules/keys/keys.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
@@ -41,6 +43,8 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     BudgetModule,
     GatewayModule,
     OrganizationsModule,
+    ClientsModule,
+    McpModule,
     KeysModule,
     AuditModule,
     AlertsModule,

@@ -76,6 +76,7 @@ function makeView<P extends object>(tab: NavTab, loader: () => Promise<Component
 
 export const InsightsView = makeView('insights', () => import('@/components/insights/InsightsView').then((m) => m.InsightsView), 'Loading Cost Insights');
 export const ProjectsView = makeView('projects', () => import('@/components/projects/ProjectsView').then((m) => m.ProjectsView), 'Loading projects');
+export const ClientsView = makeView('clients', () => import('@/components/clients/ClientsView').then((m) => m.ClientsView), 'Loading clients');
 export const KeyVaultView = makeView('keys', () => import('@/components/keys/KeyVaultView').then((m) => m.KeyVaultView), 'Loading the key vault');
 export const PlaygroundView = makeView('playground', () => import('@/components/playground/PlaygroundView').then((m) => m.PlaygroundView), 'Loading the test bench');
 export const AuditView = makeView('audit', () => import('@/components/audit/AuditView').then((m) => m.AuditView), 'Loading the audit ledger');
@@ -125,7 +126,7 @@ export function prefetchTab(tab: NavTab) {
 }
 
 /** Most-used first. Overlays are not included: they open on an explicit action and prefetch on hover. */
-const IDLE_PREFETCH_ORDER: NavTab[] = ['insights', 'audit', 'projects', 'playground', 'keys', 'settings', 'alerts', 'team', 'billing', 'sdk'];
+const IDLE_PREFETCH_ORDER: NavTab[] = ['insights', 'audit', 'projects', 'clients', 'playground', 'keys', 'settings', 'alerts', 'team', 'billing', 'sdk'];
 
 /**
  * After the first screen is complete, downloads the other workspaces ONE AT A TIME while the browser is idle, so a first click on any

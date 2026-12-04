@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "trust",
-  "reason": "My app streams responses to users and this doesn't support streaming yet, so putting it in front of production traffic would break the UX on day one. On top of that, routing my provider keys through a gateway that admits its security/audit hardening isn't finished is a hard no until there's a track record.",
-  "objection": "No streaming support means it can't sit in front of my actual production calls, and 'security hardening still in progress' is exactly the phrase that makes me not want to hand over my OpenAI/Anthropic keys.",
-  "would_change_my_mind": "Shipped SSE streaming support plus a completed third-party security/audit review I can actually read, maybe tested first on a non-production side project before I'd trust it with live traffic.",
-  "price_too_cheap": 0,
-  "price_cheap": 15,
-  "price_expensive": 60,
-  "price_too_expensive": 150
+  "reason": "I already have a spreadsheet that splits provider costs across client projects, so this needs to clearly beat that before I rip it out, and right now only Gemini is actually proven live — my clients are mostly on OpenAI and Anthropic, so the thing I'd need most is exactly the part that's unverified.",
+  "objection": "If a client's hard budget hits mid-project, does the gateway just cut off their app in production? That's a call I have to make to the client explaining why their feature went dark, and I'm not routing live traffic through something with that failure mode until I've seen it handle OpenAI and Anthropic the way it apparently handles Gemini.",
+  "would_change_my_mind": "Live-verified OpenAI and Anthropic support in production (not just 'built'), plus a clear answer on what happens at the budget cap — graceful degradation or a warning before hard cutoff, not just a dead API call to the client's app.",
+  "price_too_cheap": 10,
+  "price_cheap": 40,
+  "price_expensive": 120,
+  "price_too_expensive": 250
 }

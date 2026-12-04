@@ -66,6 +66,27 @@ export default function OnboardingPage() {
   const budgetValid = isNumberInRange(budgetInput, BUDGET_USD);
   const [hardBlockEnabled, setHardBlockEnabled] = useState(true);
 
+  // Step 3: Client attribution (agency use — optional, defaults to off so solo/internal
+  // workspaces never see agency concepts). Reuses the existing Clients API; no new backend.
+  const [attributeToClient, setAttributeToClient] = useState(false);
+  const [existingClients, setExistingClients] = useState<{ id: string; name: string }[]>([]);
+  const [clientMode, setClientMode] = useState<'existing' | 'new'>('new');
+  const [selectedClientId, setSelectedClientId] = useState('');
+  const [newClientName, setNewClientName] = useState('');
+
+  useEffect(() => {
+    if (!attributeToClient || existingClients.length > 0) return;
+    authFetch('/api/v1/clients')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data: { clients?: { id: string; name: string }[] }) => {
+        const list = data.clients || [];
+        setExistingClients(list);
+        setClientMode(list.length > 0 ? 'existing' : 'new');
+        if (list.length > 0) setSelectedClientId(list[0].id);
+      })
+      .catch(() => setExistingClients([]));
+  }, [attributeToClient, existingClients.length]);
+
   // Step 4: Gateway Key & Generated Snippet
   const [isGenerating, setIsGenerating] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
@@ -122,6 +143,26 @@ export default function OnboardingPage() {
     setSetupError(null);
 
     try {
+      // 0. Optionally resolve/create the client this project is billed to (agency use).
+      // Never fabricated: a real client id is created or selected before the project exists.
+      let clientId: string | undefined;
+      if (attributeToClient) {
+        if (clientMode === 'existing') {
+          if (!selectedClientId) throw new Error('Select a client, or switch to "New client".');
+          clientId = selectedClientId;
+        } else {
+          if (!newClientName.trim()) throw new Error('Enter a client name, or turn off client attribution.');
+          const clientRes = await authFetch('/api/v1/clients', {
+            method: 'POST',
+            body: JSON.stringify({ name: newClientName.trim() }),
+          });
+          if (!clientRes.ok) throw new Error(await readApiError(clientRes, 'Could not create the client.'));
+          const clientData = await clientRes.json();
+          clientId = clientData?.id ?? clientData?.client?.id;
+          if (!clientId) throw new Error('The server did not return a client id.');
+        }
+      }
+
       // 1. Create the project (budget guardrails live here)
       const projRes = await authFetch('/api/v1/projects', {
         method: 'POST',
@@ -129,6 +170,7 @@ export default function OnboardingPage() {
           name: projectName,
           budgetMonthly,
           budgetHardBlockEnabled: hardBlockEnabled,
+          ...(clientId ? { clientId } : {}),
         }),
       });
       if (!projRes.ok) {
@@ -526,6 +568,71 @@ console.log(response.choices[0].message.content);`;
                 </p>
               </div>
 
+              <div className="p-3.5 rounded-field bg-parchment-ivory border border-parchment-border space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                      <Building2 className="w-4 h-4 text-accent" />
+                      <span>Bill this project to a client (optional)</span>
+                    </div>
+                    <p className="text-label text-fg-secondary mt-0.5 leading-relaxed font-sans">
+                      For agencies managing spend on behalf of clients. Every request will carry this attribution
+                      permanently; skip this if the project is for internal/direct use.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={attributeToClient}
+                    onChange={(e) => setAttributeToClient(e.target.checked)}
+                    aria-label="Bill this project to a client"
+                    className="w-4 h-4 rounded-control border-line text-accent focus:ring-accent mt-1 cursor-pointer"
+                  />
+                </div>
+
+                {attributeToClient && (
+                  <div className="space-y-2.5 pt-1">
+                    {existingClients.length > 0 && (
+                      <div className="flex items-center gap-1 p-0.5 rounded-full bg-parchment-oat border border-parchment-border w-fit">
+                        {(['existing', 'new'] as const).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setClientMode(m)}
+                            className={`px-3 py-1 rounded-full text-label font-mono transition-colors ${
+                              clientMode === m ? 'bg-surface text-fg font-bold shadow-xs' : 'text-fg-secondary hover:text-fg'
+                            }`}
+                          >
+                            {m === 'existing' ? 'Existing client' : 'New client'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {clientMode === 'existing' && existingClients.length > 0 ? (
+                      <select
+                        value={selectedClientId}
+                        onChange={(e) => setSelectedClientId(e.target.value)}
+                        aria-label="Select client"
+                        className="block w-full px-3.5 py-2.5 rounded-field border border-parchment-border text-xs sm:text-sm text-fg focus:ring-1 focus:ring-accent focus:border-accent focus:outline-none"
+                      >
+                        {existingClients.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={newClientName}
+                        maxLength={120}
+                        placeholder="e.g. Acme Corp"
+                        onChange={(e) => setNewClientName(e.target.value)}
+                        aria-label="New client name"
+                        className="block w-full px-3.5 py-2.5 rounded-field border border-parchment-border text-xs sm:text-sm text-fg focus:ring-1 focus:ring-accent focus:border-accent focus:outline-none"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block text-label font-mono font-medium text-fg uppercase tracking-wider mb-1.5">
                   Project Name
@@ -812,6 +919,13 @@ console.log(response.choices[0].message.content);`;
                     <CircleCheck className="w-4 h-4 text-success" />
                     <span className="text-xs font-semibold text-fg truncate">{projectName}</span>
                   </div>
+                  {attributeToClient && (
+                    <Badge tone="accent" mono>
+                      {clientMode === 'existing'
+                        ? existingClients.find((c) => c.id === selectedClientId)?.name ?? 'Client-billed'
+                        : newClientName || 'Client-billed'}
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="p-3.5 rounded-field bg-parchment-ivory border border-parchment-border space-y-1">

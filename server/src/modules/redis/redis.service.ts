@@ -319,6 +319,19 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Bucket for an agency client's monthly spend (cap = the client's monthly budget, null = none). */
+  clientMonthBucket(clientId: string, cap: number | null, at = new Date()): BudgetBucket {
+    const month = this.monthKey(at);
+    return {
+      name: 'client_monthly',
+      spendKey: `spendguard:client-spend:${clientId}:${month}`,
+      holdsKey: `spendguard:client-holds:${clientId}:${month}`,
+      holdsExpKey: `spendguard:client-holds-exp:${clientId}:${month}`,
+      cap,
+      keyTtlSec: this.monthTtlSec(at),
+    };
+  }
+
   /** Bucket for a project's monthly spend. */
   projectMonthBucket(projectId: string, cap: number | null, at = new Date()): BudgetBucket {
     const month = this.monthKey(at);

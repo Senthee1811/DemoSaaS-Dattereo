@@ -9,6 +9,8 @@ export interface NumberRange {
 }
 
 export const BUDGET_USD: NumberRange = { min: 0.0001, max: 99_999_999 };
+/** Matches server/src/modules/clients/clients.dto.ts's MAX_MARKUP_PERCENT. */
+export const MARKUP_PERCENT: NumberRange = { min: 0, max: 1000 };
 export const RATE_LIMIT_RPM: NumberRange = { min: 1, max: 100_000, integer: true };
 export const RATE_LIMIT_TPM: NumberRange = { min: 1, max: 100_000_000, integer: true };
 

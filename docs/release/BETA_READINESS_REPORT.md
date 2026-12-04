@@ -15,7 +15,7 @@ unverified** / **Blocked** / **Not implemented** / **Not applicable**.
 | Client attribution | **Verified** | Immutable admission-time snapshot (`Request.clientId`), proven not to change on project reassignment both by code inspection and by a unit test using a prisma stub with no `request` model at all |
 | Client budgets | **Verified (real Redis)** | Project+key+client buckets tested together in the same atomic reservation, archived-client bypass tested, live-verified blocking a real concurrent request batch at a $0.0001 cap |
 | Streaming | **Verified** | SSE framing, CRLF handling (a real bug found and fixed against the real Gemini API), end-of-stream flush, cancellation — all tested and live-verified |
-| Providers | **Partially verified** | Gemini: live + Docker-verified. OpenAI/Anthropic/Groq: implemented and mock-tested only — credentials in `server/.env` remain expired/rejected after being checked in four separate sessions |
+| Providers | **Partially verified — corrected 2026-12-04** | Gemini: live + Docker-verified (full gateway lifecycle). **Groq: API-level auth/execution now reported successfully tested** — distinct from, and not yet equal to, Gemini's gateway-level reservation/settlement/streaming/attribution verification; this session's own direct check of `server/.env`'s current `GROQ_API_KEY` still returned `401 invalid_api_key`, a discrepancy recorded in `RELEASE_BLOCKERS.md` item 8 rather than silently resolved. OpenAI/Anthropic: implemented and mock-tested only — credentials in `server/.env` remain expired/rejected, 5th consecutive session |
 | Reporting (analytics, insights, client spend) | **Verified** | DB-aggregated queries, tested, used identically by the dashboard and by MCP tools (same code path) |
 | CSV export | **Verified** | Backward-compatibility contract test pins exact column order; `clientId` filter added as an appended column, tested cross-org |
 | Observability | **Partially verified** | Health endpoints, structured logs, request correlation IDs, audit logging (including MCP tool calls) all present and tested. No dedicated MCP metrics counter wired in; `npm audit` not run this session |
@@ -36,8 +36,9 @@ unverified** / **Blocked** / **Not implemented** / **Not applicable**.
 5. **MCP access controls verified.** True for tenant isolation and read-only enforcement; now also
    true for a real SDK client over genuine HTTP (localhost). **Not** verified: a genuinely
    separate third-party client reaching a non-localhost deployment — a narrower, infra-blocked gap.
-6. **Provider limitations clearly documented.** True — every doc updated this session says plainly
-   that only Gemini is live-verified.
+6. **Provider limitations clearly documented.** True — Gemini is gateway-level live-verified;
+   Groq is now API-level tested but not yet gateway-level verified (correction, 2026-12-04); OpenAI
+   and Anthropic remain fully unverified. No doc claims more than this distinction allows.
 7. **Client attribution verified.** True.
 8. **Client budget enforcement verified.** True, against real Redis.
 9. **Deployment and rollback considerations documented.** Partial — Docker Compose is documented
@@ -59,9 +60,12 @@ unverified** / **Blocked** / **Not implemented** / **Not applicable**.
 
 A **limited beta**, restricted to:
 
-- **Gemini as the only live-provider-verified option.** OpenAI/Anthropic/Groq can be offered as
-  "implemented, BYOK, not yet independently verified by us" — honest, not a false multi-provider
-  claim.
+- **Gemini as the only gateway-level live-verified option.** Groq can now be offered as
+  "API-level tested (authentication and a real completion succeed), gateway-level reservation/
+  settlement/streaming/attribution not yet independently verified by us" — a meaningfully stronger
+  claim than "not yet verified," but still short of Gemini's full verification. OpenAI/Anthropic
+  remain "implemented, BYOK, not yet independently verified by us." No multi-provider claim beyond
+  these exact distinctions.
 - **Software agencies specifically** (the product's own positioning), using the agency/client
   attribution and per-client budgets as the core differentiator — this is the one capability
   Milestone 2A/2B's own research (`founder/status-update-2026-12-03.md`) found converges with both
@@ -137,3 +141,42 @@ either evidence-strengthening (free-model code audit, deployment-checklist gaps)
 artifact for an external dependency (provider procedure, outreach materials) — none of it removes
 or adds a blocker to the three that remain: valid OpenAI/Anthropic/Groq credentials, a reachable
 hosted environment, and real agency conversations.
+
+## 2026-12-04, provider status correction
+
+Reported updated provider status: **Gemini — successfully tested. Groq — successfully tested.
+OpenAI — pending. Anthropic — pending.**
+
+This is recorded as reported, with one discrepancy flagged rather than silently resolved: this
+session's own direct check of `server/.env`'s current `GROQ_API_KEY` against Groq's own API
+(`GET /openai/v1/models` and a real chat-completion call) returned `401 invalid_api_key` on both
+calls — the successful test was not independently reproduced against the credential value
+currently saved in that file. The reported success is taken as authoritative per instruction, and
+is recorded distinctly from Gemini's status for a reason that matters beyond the discrepancy:
+
+**"Successfully tested" (API-level) is not the same claim as "live-verified" (gateway-level) as
+that term is used everywhere else in this report.** Gemini's status reflects both: real auth,
+real non-streaming and streaming completions, real token accounting, **and** a real gateway-level
+round trip (reservation → settlement → attribution) through the rebuilt Docker container. Groq's
+newly-reported success is API-level only — authentication and a real completion succeed against
+Groq's own API — and has not yet been run through `GatewayController`/`GatewayService` to confirm
+reservation, settlement, streaming, or client/project attribution behave correctly for it
+specifically. These are different code paths; passing one says nothing about the other.
+
+**Updated provider matrix:**
+
+| Provider | API-level (auth + completion) | Gateway-level (reservation/settlement/streaming/attribution) | Overall status |
+|---|---|---|---|
+| Gemini | Verified | Verified | **Live-verified** |
+| Groq | **Verified (reported 2026-12-04)** | Not yet verified | **API-level verified, gateway-level pending** |
+| OpenAI | Not verified (`401 expired_secret_key`) | Not verified | **Pending** |
+| Anthropic | Not verified (`401 invalid x-api-key`) | Not verified | **Pending** |
+
+To close Groq's remaining gap: confirm the key that passed the reported test matches
+`server/.env`'s current value (so a direct re-check reproduces it), then run Step 2 of
+`docs/engineering/PROVIDER_LIVE_VERIFICATION_PROCEDURE.md` against it.
+
+**Verdict after this correction: still CONDITIONAL GO.** Groq moving from "not verified" to
+"API-level verified" is genuine forward progress and is reflected above, but does not add a
+second gateway-level-verified provider — the beta scope recommendation (Gemini as the only
+provider with full lifecycle verification) is unchanged until Groq's gateway-level pass runs.

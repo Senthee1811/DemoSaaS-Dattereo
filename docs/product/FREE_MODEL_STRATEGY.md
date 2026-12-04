@@ -197,3 +197,22 @@ class of flake documented in every prior session's report, not a regression).
 Migration `20261204064625_add_model_preferences_and_catalog_metadata` applied to the dev database;
 backend/frontend rebuilt and health-checked via Docker Compose (see
 `docs/engineering/MASTER_EXECUTION_TRACKER.md` for the exact commands and container health output).
+
+## Execution-behavior truth table (verified 2026-12-04, by code audit — not re-litigated by opinion)
+
+This section exists because "advisory-only" is a claim worth re-proving on demand, not trusting
+from a prior session's memory. Verified by direct `grep` across `server/src/` this session:
+
+| Layer | What it actually does | Evidence |
+|---|---|---|
+| **Free-model catalogue** (`PricingService`) | Pure read: classifies each catalog row as FREE/PAID/CREDIT_SUBSIDIZED/UNKNOWN. Never writes, never selects a model for a request. | `pricing.service.ts` — `classifyPricingStatus`/`getCatalogStatus` take a model string in, return a classification out; no side effects |
+| **Persisted preferences** (`ModelPreferencesService`/`ModelPreference` table) | Pure storage + precedence lookup (project overrides org). Referenced **only** inside `src/modules/model-preferences/` and its registration in `app.module.ts` — confirmed by a repo-wide grep finding zero references anywhere else in `src/`. | `grep -rln "ModelPreference" src/ --include="*.ts"` → only the module's own files + `app.module.ts` |
+| **Actual gateway model selection** (`GatewayController`/`GatewayService`) | Uses `body.model` / `req.model` exclusively — the field the caller's own HTTP request body supplied — for provider resolution, pricing lookup, permission/guardrail checks, and the request record. No code path reads a saved preference, with or without a fallback. | `grep -n "req.model\|body.model"` across `gateway.controller.ts`/`gateway.service.ts` — every one of ~15 call sites reads directly from the incoming request, never from `ModelPreferencesService` |
+| **Frontend's role** (`PlaygroundView.tsx`) | Fetches the saved preference once, uses it only to **pre-select** the model dropdown's initial value — a UI convenience. The actual outgoing request still carries whatever model is selected in the dropdown at submit time (which the user can change before sending). Saving a preference is a separate explicit action (the "Set as this project's default" button), never implicit. | Code path confirmed in the prior session; re-confirmed here by the gateway-side grep above showing no server-side consumption exists to contradict it |
+| **Internal SpendGuard AI usage** | Zero. No module outside `gateway`/`providers`/`mcp` imports a provider adapter or calls `executeStream`/`chatCompletion`. The one `anthropic` string match in `insights/calc/comparison.calc.ts` is a documented tokenizer-ratio constant (`ANTHROPIC_TOKENIZER_FACTOR = 1.3`) used for display-only cost-comparison math — not a network call. | `grep -rln "ProviderAdapter\|executeStream\|chatCompletion" src/` outside `gateway`/`providers` → no results; `grep -i "openai\|anthropic\|genai\|groq" src/modules/{anomaly,insights,analytics}` → one non-network match, inspected and confirmed |
+| **Automatic paid fallback** | Does not exist anywhere in the codebase. An unpriced/unpermitted model is rejected (`modelNotPricedError`, `permission_denied`), never silently substituted. There is no fallback policy setting to audit because there is no fallback mechanism to configure one for. | Confirmed by the absence of any fallback-selection code in `gateway.controller.ts`/`gateway.service.ts`; matches the "deliberately not built" list above |
+
+**Conclusion**: the "advisory-only, never read by the gateway's own request handling" claim from
+the prior session holds exactly as stated — re-verified by direct code inspection, not assumed.
+There is no routing behavior change to disclose, no hidden fallback, and no internal AI usage to
+separate from customer billing (because none exists).

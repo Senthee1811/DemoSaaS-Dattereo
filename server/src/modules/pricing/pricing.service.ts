@@ -182,6 +182,9 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
           cachedInputPrice: c.cachedInputPrice,
           contextWindow: c.contextWindow,
           source: 'manual',
+          creditSubsidized: c.creditSubsidized ?? false,
+          limitations: c.limitations ?? null,
+          quotaNote: c.quotaNote ?? null,
         })),
         skipDuplicates: true,
       });
@@ -205,6 +208,9 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
       providerStatus: item.providerStatus ?? null,
       providerCheckedAt: item.providerCheckedAt ?? null,
       retiresAt: item.retiresAt ?? null,
+      creditSubsidized: item.creditSubsidized ?? false,
+      limitations: item.limitations ?? null,
+      quotaNote: item.quotaNote ?? null,
       rowUpdatedAt: item.updatedAt ? new Date(item.updatedAt) : undefined,
     };
   }
@@ -276,6 +282,32 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
    */
   isModelFree(config: ModelPricingConfig): boolean {
     return config.inputPricePerMillion === 0 && config.outputPricePerMillion === 0;
+  }
+
+  /**
+   * Catalog-level pricing status for discovery/selection UI. FREE/PAID are derived purely from
+   * the catalog price (see isModelFree); CREDIT_SUBSIDIZED is a manually declared annotation
+   * (never auto-detected — no provider exposes this) layered on top of a PAID price, meaning
+   * "this model is billed at a real price, but many accounts' actual spend on it is offset by a
+   * known promotional credit." It never overrides FREE, and the real governed cost is always the
+   * catalog price regardless of this flag — this is informational only.
+   */
+  classifyPricingStatus(config: ModelPricingConfig): 'FREE' | 'PAID' | 'CREDIT_SUBSIDIZED' {
+    if (this.isModelFree(config)) return 'FREE';
+    return config.creditSubsidized ? 'CREDIT_SUBSIDIZED' : 'PAID';
+  }
+
+  /**
+   * Catalog-level status for an arbitrary model name, for discovery/validation call sites (e.g.
+   * saving a model preference) that must handle a model SpendGuard has no price for — distinct
+   * from the gateway's own hot-path rejection (requireModelPrice/modelNotPricedError), which never
+   * admits an unpriced model into a request at all. UNKNOWN here is a read-only classification,
+   * never silently treated as FREE.
+   */
+  getCatalogStatus(modelName: string): { status: 'FREE' | 'PAID' | 'CREDIT_SUBSIDIZED' | 'UNKNOWN'; config: ModelPricingConfig | null } {
+    const config = this.getModelPrice(modelName);
+    if (!config) return { status: 'UNKNOWN', config: null };
+    return { status: this.classifyPricingStatus(config), config };
   }
 
   /** Price or throw 400 model_not_priced. Never bill an unknown model at another model's rate. */
@@ -366,6 +398,11 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
       providerStatus: c.providerStatus ?? null,
       providerCheckedAt: c.providerCheckedAt ?? null,
       retiresAt: c.retiresAt ?? null,
+      // Catalog-level classification for discovery/selection UI — see classifyPricingStatus.
+      pricingStatus: this.classifyPricingStatus(c),
+      creditSubsidized: c.creditSubsidized ?? false,
+      limitations: c.limitations ?? null,
+      quotaNote: c.quotaNote ?? null,
     };
   }
 
@@ -425,6 +462,12 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
     if (cached !== undefined && cached > input) throw bad('cachedInputPrice cannot be higher than inputPricePerMillion.');
     if (dto.contextWindow !== undefined && (!Number.isInteger(dto.contextWindow) || dto.contextWindow <= 0)) throw bad('contextWindow must be a positive integer.');
     if (dto.displayName !== undefined && (typeof dto.displayName !== 'string' || dto.displayName.length > 200)) throw bad('displayName must be a string of at most 200 characters.');
+    if (dto.creditSubsidized !== undefined && typeof dto.creditSubsidized !== 'boolean') throw bad('creditSubsidized must be a boolean.');
+    const text = (v: unknown, name: string) => {
+      if (v === undefined || v === null) return undefined;
+      if (typeof v !== 'string' || v.length > 500) throw bad(`${name} must be a string of at most 500 characters.`);
+      return v;
+    };
     return {
       model: dto.model.trim(),
       provider: dto.provider as ProviderName,
@@ -433,6 +476,9 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
       cachedInputPrice: cached,
       displayName: dto.displayName as string | undefined,
       contextWindow: dto.contextWindow as number | undefined,
+      creditSubsidized: dto.creditSubsidized as boolean | undefined,
+      limitations: text(dto.limitations, 'limitations'),
+      quotaNote: text(dto.quotaNote, 'quotaNote'),
     };
   }
 
@@ -457,6 +503,9 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
     cachedInputPrice?: number;
     displayName?: string;
     contextWindow?: number;
+    creditSubsidized?: boolean;
+    limitations?: string;
+    quotaNote?: string;
   }) {
     const dto = this.validatePriceInput(input);
 
@@ -471,6 +520,9 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
           ...(dto.cachedInputPrice !== undefined ? { cachedInputPrice: dto.cachedInputPrice } : {}),
           displayName: dto.displayName,
           contextWindow: dto.contextWindow,
+          ...(dto.creditSubsidized !== undefined ? { creditSubsidized: dto.creditSubsidized } : {}),
+          ...(dto.limitations !== undefined ? { limitations: dto.limitations } : {}),
+          ...(dto.quotaNote !== undefined ? { quotaNote: dto.quotaNote } : {}),
           isActive: true,
           source: 'manual',
           priceUpdatedAt: new Date(),
@@ -483,6 +535,9 @@ export class PricingService implements OnModuleInit, OnModuleDestroy {
           cachedInputPrice: dto.cachedInputPrice,
           displayName: dto.displayName,
           contextWindow: dto.contextWindow,
+          creditSubsidized: dto.creditSubsidized ?? false,
+          limitations: dto.limitations,
+          quotaNote: dto.quotaNote,
           isActive: true,
         },
       });

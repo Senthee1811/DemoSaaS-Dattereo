@@ -49,6 +49,7 @@ model Organization {
   notificationChannels  NotificationChannel[]
   notificationDeliveries NotificationDelivery[]
   mcpApiKeys    McpApiKey[]
+  modelPreferences ModelPreference[]
 
   @@map("organizations")
 }
@@ -170,6 +171,7 @@ model Project {
   alertConfig            AlertConfig?
   requestAttempts        RequestAttempt[]
   recommendations        Recommendation[]
+  modelPreferences       ModelPreference[]
 
   @@unique([orgId, slug])
   @@index([orgId])
@@ -563,11 +565,51 @@ model ModelPricing {
   providerCheckedAt     DateTime?    @map("provider_checked_at")
   // Provider-announced shutdown date, when the models-list endpoint reports one
   retiresAt             DateTime?    @map("retires_at")
+  /// Manually declared (never auto-detected — no provider API reports this): true when this
+  /// model's real-world cost is typically offset by a known promotional/free-credit program.
+  /// Independent of pricingStatus (FREE/PAID), which is always derived from the price columns
+  /// above — a model can be PAID (non-zero catalog price, still billed/governed at that price)
+  /// AND creditSubsidized (many users' actual bill is $0 because of a credit most accounts have).
+  creditSubsidized      Boolean      @default(false) @map("credit_subsidized")
+  /// Free-text, manually maintained note on known free-tier/rate limits (e.g. "15 req/min, 1M
+  /// tokens/day per Google's published free tier"). Never a live countdown of remaining quota —
+  /// SpendGuard has no reliable way to observe that from any of the four providers' responses.
+  limitations           String?      @db.VarChar(500)
+  quotaNote             String?      @map("quota_note") @db.VarChar(500)
   createdAt             DateTime     @default(now()) @map("created_at")
   updatedAt             DateTime     @updatedAt @map("updated_at")
 
   @@index([provider, isActive])
   @@map("model_pricing")
+}
+
+/// A customer's saved default model, at organization or project scope. Purely advisory: it is
+/// never auto-applied to a gateway request server-side (the gateway only ever uses the `model`
+/// the caller explicitly sent — see PricingService/GatewayService) — this exists so the
+/// dashboard, onboarding wizard, and SDK snippets can pre-select a sensible default without the
+/// customer re-choosing every time, with zero change to gateway trust/attribution behavior.
+model ModelPreference {
+  id        String        @id @default(uuid())
+  orgId     String        @map("org_id")
+  /// NULL = organization-level default. Non-null = a project's own override, which takes
+  /// precedence over the org-level default when both exist — see ModelPreferencesService.
+  projectId String?       @map("project_id")
+  provider  ProviderType
+  model     String
+  /// Snapshot of the catalog's classification AT THE MOMENT this was saved. Never re-derived live
+  /// on read, so a later price/availability change never silently rewrites what the user chose;
+  /// the current live status is looked up separately for display when staleness matters.
+  pricingStatusAtSelection String     @map("pricing_status_at_selection") @db.VarChar(20)
+  selectedAt DateTime     @map("selected_at")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([projectId])
+  @@map("model_preferences")
 }
 
 

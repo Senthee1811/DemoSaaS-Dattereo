@@ -15,6 +15,7 @@ import { BudgetModule } from './modules/budget/budget.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { ClientsModule } from './modules/clients/clients.module';
+import { ModelPreferencesModule } from './modules/model-preferences/model-preferences.module';
 import { McpModule } from './modules/mcp/mcp.module';
 import { KeysModule } from './modules/keys/keys.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -44,6 +45,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     GatewayModule,
     OrganizationsModule,
     ClientsModule,
+    ModelPreferencesModule,
     McpModule,
     KeysModule,
     AuditModule,

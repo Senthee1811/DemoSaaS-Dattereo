@@ -23,6 +23,7 @@ unverified** / **Blocked** / **Not implemented** / **Not applicable**.
 | Documentation | **Verified** | `RELEASE_BLOCKERS.md` and `docs/product/FEATURE_TRUTH_MATRIX.md` are current through this session; architecture/integration docs exist for streaming, agency/client attribution, MCP, agent-assisted setup, and zero-cost pricing |
 | Agent-assisted setup (guided wizard) | **Verified** | Existing onboarding wizard audited first (already covered 7 of 9 required steps); the one real gap — client creation/assignment for agencies — closed and tested. No autonomous AI agent introduced anywhere; a confirmation-gated form wizard throughout, per `docs/product/AGENT_ASSISTED_SETUP.md`. Frontend typecheck/lint/build pass; the client→project sequence live-verified against the rebuilt Docker container |
 | Zero-cost / free-tier pricing | **Verified** | `Request.pricingStatus` (FREE/PAID) derived from the existing price snapshot — no second financial engine, pre-existing fail-closed unpriced-model rejection re-confirmed unweakened. 5 dedicated tests + full-suite regression (1,038/0/120) pass; `pricing_status` column and the new reporting fields confirmed live in the rebuilt Docker container. Quota intelligence, free→paid fallback, and self-hosted cost profiles were investigated and explicitly not implemented (see `docs/product/FREE_TIER_AND_ZERO_COST_USAGE.md`) — not a gap, a deliberate, documented scope decision |
+| Free Model Strategy (catalogue + saved preferences) | **Verified** | Internal-AI audit found zero LLM usage anywhere in the codebase — no fabricated migration. Catalog-level FREE/PAID/CREDIT_SUBSIDIZED/UNKNOWN classification and saved org/project model preferences (advisory-only, never read by the gateway's own request handling) both implemented, tenant-isolated, and tested (14 tests). Live-verified end-to-end (catalog fields, status lookup, preference precedence) against the rebuilt Docker container. See `docs/product/FREE_MODEL_STRATEGY.md` |
 
 ## Beta release gates
 
@@ -79,4 +80,7 @@ attribution, MCP, agent-assisted setup, zero-cost pricing) is solid and evidence
 broader GO is entirely about scope honesty and external dependencies (credentials, a hosting
 environment, real customer validation), not a code defect. Phase 4.5 did not change this verdict —
 it closed two concrete, previously-undocumented gaps (a client step in onboarding; honest free-tier
-classification) without introducing any new blocker.
+classification) without introducing any new blocker. Phase 4.6 (Free Model Strategy) likewise did
+not change this verdict — it added a customer-facing free-model catalogue and advisory saved
+preferences without touching the gateway's trust boundary, and confirmed (rather than introduced)
+that no internal AI usage exists to migrate or separate financially.

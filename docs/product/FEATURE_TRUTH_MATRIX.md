@@ -39,6 +39,15 @@ pass) / **contradicted** (a doc claims one thing, the code does another).
 | Free-tier / zero-cost pricing classification | Implemented & tested | verified-in-code | `PricingService.isModelFree`, `Request.pricingStatus` (`FREE`/`PAID`/`NULL`), wired from the gateway's existing price snapshot — no second financial engine. `test/free-tier-pricing.spec.ts` (5/5), full suite 1038/0/120 after the change. Free/paid breakdown surfaced in `AnalyticsService` and `ClientsService.getClientSpend`. Full detail: `docs/product/FREE_TIER_AND_ZERO_COST_USAGE.md`. |
 | Free-tier quota intelligence / paid fallback / self-hosted cost profiles | Investigated, not implemented | verified-in-code | Deliberately not built — no provider exposes a reliable quota-remaining signal, no fallback path exists to make silent-fallback a risk, and a self-hosted cost estimate would risk being mistaken for a real invoice. Reasoning and future recommendations recorded in `docs/product/FREE_TIER_AND_ZERO_COST_USAGE.md` (B4–B6). |
 
+## Free Model Strategy (Option C) — verified-in-code
+
+| Area | Status | Confidence | Evidence |
+|---|---|---|---|
+| Internal AI model audit | Audited — no migration needed | verified-in-code | Every "AI-powered" internal feature (recommendations, anomaly explanations, forecast explanations, investigation narratives) was read and confirmed deterministic/statistical with zero LLM calls. Documented honestly rather than fabricating a migration with no real target. `docs/product/FREE_MODEL_STRATEGY.md` (Workstream A). |
+| Customer free-model catalogue | Implemented & tested | verified-in-code | `ModelPricing.creditSubsidized/limitations/quotaNote` (manually declared, never auto-detected), `PricingService.classifyPricingStatus`/`getCatalogStatus` (FREE/PAID/CREDIT_SUBSIDIZED/UNKNOWN), exposed via `GET /api/v1/pricing` and new `GET /api/v1/pricing/status`. `ModelPicker.tsx` shows a Free tier/Credit-subsidized badge. 5 unit tests + live-verified against the rebuilt Docker container. |
+| Saved model preferences | Implemented & tested | verified-in-code | `ModelPreference` (org-level + project-override, partial unique indexes), advisory-only — never read by the gateway's own request handling. 9 unit tests (precedence, UNKNOWN rejection, tenant isolation, idempotent replace) + live-verified end-to-end (org save → project override → precedence → list) against the rebuilt Docker container. Wired into the Test Bench (`PlaygroundView.tsx`) as a default-model pre-fill + "set as this project's default" action. |
+| Cost/fallback protection | Verified by construction + tests | verified-in-code | No new financial engine; preferences never influence the gateway's reservation/settlement/attribution. Unpriced/UNKNOWN models still rejected (pre-existing fail-closed path, re-confirmed). No fallback mechanism exists to make silent fallback a risk — same finding as the prior Zero-Cost Usage phase. |
+
 ## What this means for Phase 1 planning
 
 The roadmap's Phase 1 (SSE streaming + financial settlement) and Phase 2 (security/audit/tenant

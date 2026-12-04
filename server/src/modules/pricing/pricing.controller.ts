@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PricingService } from './pricing.service';
 import { Public } from '@/modules/auth/decorators/public.decorator';
@@ -34,6 +34,24 @@ export class PricingController {
     };
   }
 
+  @Public()
+  @Get('status')
+  @ApiOperation({ summary: 'Catalog-level pricing status (FREE/PAID/CREDIT_SUBSIDIZED/UNKNOWN) for one model, for discovery and preference validation' })
+  async getModelStatus(@Query('model') model?: string) {
+    if (!model || !model.trim()) {
+      return { status: 'success', data: { model: model ?? '', status: 'UNKNOWN', config: null } };
+    }
+    const result = this.pricingService.getCatalogStatus(model.trim());
+    return {
+      status: 'success',
+      data: {
+        model: model.trim(),
+        status: result.status,
+        config: result.config ? this.pricingService.getAllPrices().find((p) => p.model === model.trim()) ?? null : null,
+      },
+    };
+  }
+
   @Post()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Upsert or override dynamic model pricing rate (platform admins only)' })
@@ -48,6 +66,9 @@ export class PricingController {
       cachedInputPrice?: number;
       displayName?: string;
       contextWindow?: number;
+      creditSubsidized?: boolean;
+      limitations?: string;
+      quotaNote?: string;
     },
   ) {
     if (!isPlatformAdmin(user.email)) {

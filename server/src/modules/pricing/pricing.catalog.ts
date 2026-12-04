@@ -14,6 +14,10 @@ export interface ModelPricingConfig {
   providerStatus?: string | null;
   providerCheckedAt?: Date | null;
   retiresAt?: Date | null;
+  /** Manually declared (never auto-detected). See ModelPricing.creditSubsidized in schema.prisma. */
+  creditSubsidized?: boolean;
+  limitations?: string | null;
+  quotaNote?: string | null;
   /**
    * `updated_at` of the table row this entry was built from. Instances compare it so an older
    * write can never overwrite a newer one in memory. Absent for built-in catalog entries.

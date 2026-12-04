@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Play,
   Terminal,
@@ -31,8 +31,36 @@ interface PlaygroundViewProps {
 export function PlaygroundView({ onRefreshMetrics }: PlaygroundViewProps) {
   // Global scope: requests go to the project in Scope (the first project while Scope is All projects)
   const { project: scopedProject, projectId: selectedProjectId, isFallback } = useScopeProject();
-  // Empty until the catalog loads; ModelPicker reports the list and we default to its first entry
+  // Empty until the catalog loads; ModelPicker reports the list and we default to the project's
+  // saved preference (Free Model Strategy, Workstream C) if one exists, else the catalog's first entry
   const [selectedModel, setSelectedModel] = useState('');
+  // Whichever model was set automatically, so a later-arriving signal (preference fetch racing the
+  // catalog load) can still take over the default — but only while the user hasn't chosen one themselves
+  const autoDefaultRef = useRef<string | null>(null);
+  const preferredModelRef = useRef<string | null>(null);
+  const [preferredModel, setPreferredModel] = useState<string | null>(null);
+  const [isSavingPreference, setIsSavingPreference] = useState(false);
+
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    const controller = new AbortController();
+    authFetch(`/api/v1/model-preferences?projectId=${encodeURIComponent(selectedProjectId)}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { preference?: { model: string } | null } | null) => {
+        const model = data?.preference?.model ?? null;
+        preferredModelRef.current = model;
+        setPreferredModel(model);
+        // Only take over if the current value is still the auto-picked default (never override a
+        // choice the user already made themselves) and a saved preference actually exists.
+        if (model && (selectedModel === '' || selectedModel === autoDefaultRef.current)) {
+          autoDefaultRef.current = model;
+          setSelectedModel(model);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProjectId]);
   const [prompt, setPrompt] = useState('Generate a concise spend analysis summary for our Q3 multi-model AI infrastructure.');
   const [temperature, setTemperature] = useState(0.7);
   const [maxTokens, setMaxTokens] = useState(1000);
@@ -163,13 +191,47 @@ response = client.chat.completions.create(
 
           {/* Model Selector with Pricing Cards */}
           <div>
-            <label className="text-label font-mono font-medium uppercase tracking-wider text-sg-text-secondary block mb-2">
-              Target Foundation Model
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-label font-mono font-medium uppercase tracking-wider text-sg-text-secondary">
+                Target Foundation Model
+              </label>
+              {selectedModel && selectedProjectId && selectedModel !== preferredModel && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setIsSavingPreference(true);
+                    try {
+                      const res = await authFetch('/api/v1/model-preferences', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ scope: 'PROJECT', projectId: selectedProjectId, model: selectedModel }),
+                      });
+                      if (res.ok) {
+                        preferredModelRef.current = selectedModel;
+                        setPreferredModel(selectedModel);
+                      }
+                    } finally {
+                      setIsSavingPreference(false);
+                    }
+                  }}
+                  disabled={isSavingPreference}
+                  className="text-caption font-semibold text-accent hover:text-accent-hover disabled:opacity-50"
+                >
+                  {isSavingPreference ? 'Saving…' : 'Set as this project\'s default'}
+                </button>
+              )}
+            </div>
             <ModelPicker
               selectedModel={selectedModel}
               onSelect={setSelectedModel}
-              onLoaded={(models) => setSelectedModel((cur) => cur || models[0]?.model || '')}
+              onLoaded={(models) =>
+                setSelectedModel((cur) => {
+                  if (cur) return cur;
+                  const fallback = preferredModelRef.current || models[0]?.model || '';
+                  autoDefaultRef.current = fallback;
+                  return fallback;
+                })
+              }
             />
           </div>
 

@@ -16,7 +16,14 @@ export interface CatalogModel {
   /** When the PRICE last changed (not when it was last checked) */
   updatedAt: string | null;
   providerStatus: 'available' | 'missing' | null;
+  providerCheckedAt: string | null;
   retiresAt: string | null;
+  /** FREE ($0/$0 catalog price) / PAID / CREDIT_SUBSIDIZED (manually declared, see backend docs) */
+  pricingStatus: 'FREE' | 'PAID' | 'CREDIT_SUBSIDIZED';
+  creditSubsidized: boolean;
+  /** Free-text, manually maintained — never a live quota countdown */
+  limitations: string | null;
+  quotaNote: string | null;
 }
 
 export interface CatalogMeta {

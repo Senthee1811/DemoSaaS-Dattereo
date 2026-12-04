@@ -13,6 +13,7 @@ Docker-verified / Staging-verified / Blocked / Complete.
 | 5 — Final Beta Readiness Audit | **Complete, re-confirmed after Phase 4.5** | `docs/release/BETA_READINESS_REPORT.md` — updated 2026-12-04 to fold in agent-assisted setup and zero-cost pricing; verdict unchanged (CONDITIONAL GO) |
 | 6 — Final Beta Pitch Preparation | **Complete, built on pre-existing founder/ research from outside this session** | `founder/beta/*.md` — see that section below for what was newly written vs. synthesized from `founder/status-update-2026-12-03.md` and `founder/panel/results-update-2026-12-03.md`, which already existed in the working tree before this phase began |
 | 4.5 — Agent-Assisted Setup & Zero-Cost Usage (additional milestone) | **Complete, unit/integration-tested + Docker-verified** | See section below. `docs/product/AGENT_ASSISTED_SETUP.md`, `docs/product/FREE_TIER_AND_ZERO_COST_USAGE.md` |
+| 4.6 — Free Model Strategy, Option C (additional milestone) | **Complete, unit/integration-tested + Docker-verified** | See section below. `docs/product/FREE_MODEL_STRATEGY.md` |
 
 ## Phase 4 detail (re-verification, not re-implementation)
 
@@ -68,6 +69,54 @@ milestones, inspect the actual repository"):
   `test/free-tier-pricing.spec.ts`, which exercises the real `GatewayService` against a real
   `$0/$0` price row with only Prisma/Redis/the adapter doubled — the same evidence standard already
   used for this session's client-attribution tests.
+
+## Phase 4.6 detail: Free Model Strategy (Option C)
+
+Read-only audit first (Execution Rule 1), as the mandate required:
+
+- **Workstream A (internal AI)**: Read every feature named in the mandate (recommendations,
+  anomaly explanations, forecast explanations, onboarding assistance, reporting/summaries) and a
+  repo-wide search for any internal call to a provider HTTP endpoint outside the gateway's own
+  adapters. **Finding: zero internal LLM usage exists anywhere in the codebase today** — every
+  "explanation" is a deterministic template string built from an exact mathematical decomposition
+  (`insights/investigation.service.ts`'s `explain()`), every "recommendation" is a fixed rule table
+  (`insights/calc/recommendation.rules.ts`), anomaly detection is 3-sigma statistics. No migration
+  was fabricated for a target that doesn't exist; no unused internal-AI-usage-tracking
+  infrastructure was built on spec. This is the audit's actual result, reported as such.
+- **Workstream B (customer free-model catalogue)**: Extended `ModelPricing` with manually-declared
+  `creditSubsidized`/`limitations`/`quotaNote` (additive migration
+  `20261204064625_add_model_preferences_and_catalog_metadata`), added
+  `PricingService.classifyPricingStatus`/`getCatalogStatus` (FREE/PAID/CREDIT_SUBSIDIZED/UNKNOWN —
+  UNKNOWN never treated as FREE), exposed through the existing `GET /api/v1/pricing` plus a new
+  `GET /api/v1/pricing/status?model=` lookup. `ModelPicker.tsx` (Test Bench) shows a Free
+  tier/Credit-subsidized badge with the limitations note as a tooltip.
+- **Workstream C (saved model preferences)**: New `ModelPreference` model — organization-level
+  default plus an optional per-project override, enforced one-per-scope via Postgres partial
+  unique indexes (a plain `@@unique` would not have worked since Postgres treats multiple NULLs as
+  distinct). **Advisory only**: deliberately never read by `GatewayService`'s own request
+  handling — the gateway still only ever uses the `model` the caller's request body actually
+  contains. Wired into the Test Bench as a pre-fill default plus a "set as this project's default"
+  action.
+- **Workstream D (cost/fallback protection)**: No new financial engine; preferences cannot
+  influence reservation/settlement/attribution by construction (they are never read by that code).
+  `setPreference` rejects any UNKNOWN model outright. Reconfirmed (not re-built): no fallback
+  mechanism exists anywhere in the gateway, so "never silently fall back" has nothing to violate.
+- **Workstream E (tests)**: `test/model-preferences.spec.ts` — 14 tests (preference CRUD,
+  org/project precedence, UNKNOWN rejection, tenant isolation, idempotent replace, classification
+  unit tests). Full backend suite after this phase: **1,052 passed, 0 failed, 120 skipped** (one
+  transient parallel-worker ECONNRESET flake in `test/sessions.spec.ts` on the first full run,
+  gone on immediate re-run — the same known flake class documented in every prior session).
+- **Docker verification**: both images rebuilt; backend came up healthy (frontend could not be
+  restarted this round — port 3000 was held by an unrelated, already-running host Node process
+  from outside this session, not torn down since it wasn't started by this work and the user
+  wasn't asked; the frontend's own `next build --webpack` passed locally regardless). Against the
+  rebuilt backend: registered a disposable test org, confirmed the extended `GET /api/v1/pricing`
+  response and the new `GET /api/v1/pricing/status` endpoint (both UNKNOWN and known-model cases),
+  confirmed `PUT /api/v1/model-preferences` rejects an unknown model, confirmed org-level save →
+  project-level override → correct precedence in `GET /api/v1/model-preferences` (with and without
+  `projectId`) → `GET /api/v1/model-preferences/all` listing both rows correctly. Test data removed
+  afterward via scoped single-table deletes (`model_preferences`, `projects`, `users`,
+  `organizations` for that one disposable org only — `audit_log` never touched).
 
 ## Phase 6 detail: what came from outside this session
 

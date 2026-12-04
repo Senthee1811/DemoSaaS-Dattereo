@@ -5,6 +5,7 @@ import { CatalogModel, formatPricingDate, useModelCatalog } from '@/lib/model-ca
 import { ProviderLogo } from '@/components/ui/ProviderLogo';
 import { ProviderSelect } from '@/components/ui/ProviderSelect';
 import { providerLabel } from '@/lib/providers';
+import { Badge } from '@/components/ui/Badge';
 
 interface ModelPickerProps {
   selectedModel: string;
@@ -103,6 +104,13 @@ export function ModelPicker({ selectedModel, onSelect, onLoaded }: ModelPickerPr
             <div className="text-caption font-mono text-fg-secondary mt-1">
               ${fmt(m.inputPricePerMillion)} in / ${fmt(m.outputPricePerMillion)} out
             </div>
+            {m.pricingStatus !== 'PAID' && (
+              <div className="mt-1.5" title={m.limitations ?? undefined}>
+                <Badge tone={m.pricingStatus === 'FREE' ? 'success' : 'info'} mono>
+                  {m.pricingStatus === 'FREE' ? 'Free tier' : 'Credit-subsidized'}
+                </Badge>
+              </div>
+            )}
             {m.providerStatus === 'missing' && (
               <div className="text-caption font-semibold text-warning mt-1">Provider no longer lists this model</div>
             )}

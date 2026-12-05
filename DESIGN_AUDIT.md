@@ -10,7 +10,7 @@
 
 SpendGuard AI possesses a strong foundation in its dual editorial identity:
 - **Public Marketing Website**: Anthropic-inspired warm parchment editorial (`#FAF8F5`, `#EFECE6`, `#141413`, Source Serif 4).
-- **Authenticated FinOps Console**: Steep Editorial Analytics (clean white `#FFFFFF`, 24px cards, 16px inputs, pill buttons, tabular numbers, Dattreo orange `#FF6B35`).
+- **Authenticated FinOps Console**: Steep Editorial Analytics (clean white `#FFFFFF`, 24px cards, 16px inputs, pill buttons, tabular numbers, Dattreo orange `#F97316`).
 
 However, the codebase exhibited several UX flaws, missing customer activation workflows, security hygiene issues, and structural gaps that must be corrected to achieve an enterprise-grade SaaS standard.
 
@@ -57,7 +57,7 @@ However, the codebase exhibited several UX flaws, missing customer activation wo
 ## 4. Verification & Defense Gates
 
 1. **Zero Exposure of Test Credentials**: Verify `app/login/page.tsx` and all bundles contain zero prefilled emails or demo passwords.
-2. **Form Accessibility**: All inputs have associated `<label>` elements or `aria-label`, visible 2px `#FF6B35` focus rings, and `aria-invalid` bindings.
+2. **Form Accessibility**: All inputs have associated `<label>` elements or `aria-label`, visible 2px `#F97316` focus rings, and `aria-invalid` bindings.
 3. **Data Integrity**: Tabular numerals (`tabular-nums`) applied to every single currency, token, and percentage figure.
 4. **Fail-Closed Preservation**: Zero regressions in Redis Lua budget reservation state machine.
 

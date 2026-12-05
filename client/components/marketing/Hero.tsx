@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import { Tip } from '@/components/ui/tooltip';
+import { Reveal } from '@/components/ui/motion';
 
 export function Hero() {
   const [activeTab, setActiveTab] = useState<'curl' | 'python' | 'node'>('curl');
@@ -48,62 +49,68 @@ const response = await client.chat.completions.create({
     <section className="relative w-full pt-16 pb-20 px-4 sm:px-6 lg:px-8 max-w-310 mx-auto">
       {/* Hero Header — Editorial Composition */}
       <div className="max-w-3xl mx-auto text-center space-y-5">
-        {/* Release Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFFFF] border border-parchment-border text-xs font-mono text-[#555550] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <span className="w-2 h-2 rounded-full bg-[#FF6B35]" />
-          <span>SpendGuard AI · by Dattreo</span>
-          <span className="text-[#C4BFB8]">|</span>
-          <span className="text-[#666660]">Sub-5ms Pre-Flight Guardrails</span>
-        </div>
-
-        {/* Master Headline in Refined Editorial Serif */}
-        <h1 className="font-serif text-4xl sm:text-5xl lg:text-[62px] font-normal tracking-tight text-inversion-dark leading-[1.08]">
-          One gateway. Every model. <br className="hidden sm:inline" />
-          <span className="italic font-normal text-[#FF6B35]">Complete cost control.</span>
-        </h1>
-
-        {/* Technical Subheadline */}
-        <p className="text-base sm:text-lg text-[#555550] leading-relaxed max-w-2xl mx-auto font-sans font-normal">
-          Centralize LLM usage across OpenAI, Anthropic, and Google Gemini. Enforce pre-flight atomic budget reservations, halt runaway token loops, and maintain cryptographically verified audit ledgers.
-        </p>
-
-        {/* Primary Pill CTAs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
-          <Link
-            href="/register"
-            className="w-full sm:w-auto px-7 py-3 rounded-full bg-[#FF6B35] hover:bg-[#E55A25] text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-          >
-            <span>Start Free Trial</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-
-          <Link
-            href="/dashboard"
-            className="w-full sm:w-auto px-7 py-3 rounded-full bg-white hover:bg-[#F7F5F0] text-inversion-dark border border-parchment-border font-semibold text-sm transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-          >
-            Explore Live Console
-          </Link>
-        </div>
-
-        {/* Architectural Guarantees */}
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 text-xs text-[#666660]">
-          <div className="flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={2.5} />
-            <span>Drop-in OpenAI SDK compatible</span>
+        <Reveal>
+          {/* Release Pill */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFFFF] border border-parchment-border text-xs font-mono text-[#777B86] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <span className="w-2 h-2 rounded-full bg-[#F97316]" />
+            <span>SpendGuard AI · by Dattreo</span>
+            <span className="text-[#C4BFB8]">|</span>
+            <span className="text-[#666660]">Sub-5ms Pre-Flight Guardrails</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={2.5} />
-            <span>Fail-closed Redis Lua capacity check</span>
+
+          {/* Master Headline in Refined Editorial Serif */}
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-[62px] font-normal tracking-tight text-inversion-dark leading-[1.08] mt-5">
+            Control AI spending. Attribute every request. <br className="hidden sm:inline" />
+            <span className="italic font-normal text-[#F97316]">Protect client budgets.</span>
+          </h1>
+
+          {/* Technical Subheadline */}
+          <p className="text-base sm:text-lg text-[#777B86] leading-relaxed max-w-2xl mx-auto font-sans font-normal mt-5">
+            For agencies running AI work across multiple clients: one gateway for OpenAI, Anthropic, Gemini, and Groq that attributes every request to its client and project, enforces a hard budget before the call goes out, and gives you the evidence to invoice each client accurately.
+          </p>
+        </Reveal>
+
+        <Reveal delay={0.1}>
+          {/* Primary Pill CTAs */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+            <Link
+              href="/register"
+              className="w-full sm:w-auto px-7 py-3 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+            >
+              <span>Request Beta Access</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              href="/dashboard"
+              className="w-full sm:w-auto px-7 py-3 rounded-full bg-white hover:bg-[#F7F5F0] text-inversion-dark border border-parchment-border font-semibold text-sm transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+            >
+              Explore Live Console
+            </Link>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={2.5} />
-            <span>Zero prompt retention & AES-256 vault</span>
+        </Reveal>
+
+        <Reveal delay={0.15}>
+          {/* Architectural Guarantees */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 text-xs text-[#666660]">
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={2.5} />
+              <span>Drop-in OpenAI SDK compatible</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={2.5} />
+              <span>Fail-closed Redis Lua capacity check</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={2.5} />
+              <span>Zero prompt retention & AES-256 vault</span>
+            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
 
       {/* Editorial Gateway Console Artefact */}
-      <div className="mt-14 bg-inversion-dark rounded-field border border-[#2A2A28] shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden max-w-4xl mx-auto text-white">
+      <Reveal delay={0.2} className="mt-14 bg-inversion-dark rounded-field border border-[#2A2A28] shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden max-w-4xl mx-auto text-white">
         {/* Terminal Titlebar */}
         <div className="h-11 px-5 bg-[#1B1B1A] border-b border-[#2A2A28] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
@@ -164,7 +171,7 @@ const response = await client.chat.completions.create({
           </div>
           <span className="text-[#888882]">RESERVATION: ATOMIC_LUA_OK</span>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

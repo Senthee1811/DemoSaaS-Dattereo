@@ -9,6 +9,7 @@ import {
   ArrowRight,
   RefreshCw,
 } from 'lucide-react';
+import { Reveal } from '@/components/ui/motion';
 
 interface ModelOption {
   id: string;
@@ -28,9 +29,9 @@ const MODELS: ModelOption[] = [
 ];
 
 const PROJECTS = [
-  { id: 'proj_copilot', name: 'Customer Copilot', budget: 3500, currentSpend: 2140, isBlocked: false },
-  { id: 'proj_marketing', name: 'Marketing AI Ops', budget: 5000, currentSpend: 4950, isBlocked: false },
-  { id: 'proj_payments', name: 'Payments Auto-Review', budget: 2000, currentSpend: 2050, isBlocked: true },
+  { id: 'proj_copilot', client: 'Acme Corp', name: 'Customer Copilot', budget: 3500, currentSpend: 2140, isBlocked: false },
+  { id: 'proj_marketing', client: 'Bright Agency', name: 'Marketing AI Ops', budget: 5000, currentSpend: 4950, isBlocked: false },
+  { id: 'proj_payments', client: 'Northwind Retail', name: 'Payments Auto-Review', budget: 2000, currentSpend: 2050, isBlocked: true },
 ];
 
 export function InteractiveGatewayDemo() {
@@ -90,26 +91,28 @@ export function InteractiveGatewayDemo() {
   return (
     <section id="demo" className="w-full py-16 px-4 sm:px-6 lg:px-8 max-w-310 mx-auto">
       {/* Section Header — Editorial */}
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="text-label font-mono uppercase tracking-wider text-[#FF6B35] bg-[#FFF7F2] border border-[#FFD2C0] px-3 py-1 rounded-full">
-          Interactive Gateway Test Bench
-        </span>
-        <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-inversion-dark mt-3">
-          Test Gateway Routing &amp; Pre-Flight Budgets
-        </h2>
-        <p className="mt-2 text-sm text-[#555550] font-sans">
-          Simulate multi-model execution, sub-5ms Redis capacity reservations, and fail-closed over-budget blocking in real time.
-        </p>
-      </div>
+      <Reveal>
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="text-label font-mono uppercase tracking-wider text-[#F97316] bg-[#FFF0E5] border border-[#FCD9B8] px-3 py-1 rounded-full">
+            Interactive Gateway Test Bench
+          </span>
+          <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-inversion-dark mt-3">
+            Test Gateway Routing &amp; Pre-Flight Budgets
+          </h2>
+          <p className="mt-2 text-sm text-[#777B86] font-sans">
+            Simulate multi-model execution, sub-5ms Redis capacity reservations, and fail-closed over-budget blocking in real time.
+          </p>
+        </div>
+      </Reveal>
 
       {/* Sandbox Workspace Card */}
-      <div className="bg-white rounded-field border border-parchment-border shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
+      <Reveal delay={0.1} className="bg-white rounded-field border border-parchment-border shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Controls Panel (5 cols) */}
           <div className="lg:col-span-5 p-6 bg-parchment-ivory border-b lg:border-b-0 lg:border-r border-parchment-border flex flex-col justify-between space-y-5">
             <div className="space-y-4">
               <div>
-                <label className="text-label font-mono font-semibold uppercase tracking-wider text-[#555550] block mb-2">
+                <label className="text-label font-mono font-semibold uppercase tracking-wider text-[#777B86] block mb-2">
                   1. Upstream Foundation Model
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -120,8 +123,8 @@ export function InteractiveGatewayDemo() {
                       onClick={() => setSelectedModel(model)}
                       className={`p-2.5 rounded-menu text-left border text-xs transition-colors ${
                         selectedModel.id === model.id
-                          ? 'bg-white border-[#FF6B35] ring-1 ring-[#FF6B35] font-semibold text-inversion-dark'
-                          : 'bg-white border-parchment-border text-[#555550] hover:bg-[#F3EFE9]'
+                          ? 'bg-white border-[#F97316] ring-1 ring-[#F97316] font-semibold text-inversion-dark'
+                          : 'bg-white border-parchment-border text-[#777B86] hover:bg-[#F3EFE9]'
                       }`}
                     >
                       <div className="truncate font-sans">{model.name}</div>
@@ -134,8 +137,8 @@ export function InteractiveGatewayDemo() {
               </div>
 
               <div>
-                <label className="text-label font-mono font-semibold uppercase tracking-wider text-[#555550] block mb-2">
-                  2. Project Allocation &amp; Guardrail
+                <label className="text-label font-mono font-semibold uppercase tracking-wider text-[#777B86] block mb-2">
+                  2. Client / Project Allocation &amp; Guardrail
                 </label>
                 <div className="space-y-2">
                   {PROJECTS.map((proj) => {
@@ -147,17 +150,19 @@ export function InteractiveGatewayDemo() {
                         onClick={() => setSelectedProject(proj)}
                         className={`w-full p-2.5 rounded-menu text-left border transition-colors ${
                           selectedProject.id === proj.id
-                            ? 'bg-white border-[#FF6B35] ring-1 ring-[#FF6B35]'
+                            ? 'bg-white border-[#F97316] ring-1 ring-[#F97316]'
                             : 'bg-white border-parchment-border hover:bg-[#F3EFE9]'
                         }`}
                       >
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-inversion-dark">{proj.name}</span>
+                          <span className="font-semibold text-inversion-dark">
+                            {proj.name} <span className="font-normal text-[#777B86]">· {proj.client}</span>
+                          </span>
                           <span className={`text-label font-mono tabular-nums ${percent >= 100 ? 'text-[#DC2626]' : percent >= 80 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}>
                             ${proj.currentSpend} / ${proj.budget} ({percent}%)
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#EFECE6] rounded-full mt-2 overflow-hidden">
+                        <div className="w-full h-1.5 bg-[#F2F2F3] rounded-full mt-2 overflow-hidden">
                           <div
                             style={{ width: `${percent}%` }}
                             className={`h-full ${
@@ -173,7 +178,7 @@ export function InteractiveGatewayDemo() {
 
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-mono text-label text-[#555550]">Simulated Prompt + Completion Tokens</span>
+                  <span className="font-mono text-label text-[#777B86]">Simulated Prompt + Completion Tokens</span>
                   <span className="font-mono tabular-nums font-bold text-inversion-dark">{tokenLength.toLocaleString()}</span>
                 </div>
                 <input
@@ -183,7 +188,7 @@ export function InteractiveGatewayDemo() {
                   step="100"
                   value={tokenLength}
                   onChange={(e) => setTokenLength(Number(e.target.value))}
-                  className="w-full accent-[#FF6B35] cursor-pointer"
+                  className="w-full accent-[#F97316] cursor-pointer"
                 />
               </div>
             </div>
@@ -192,7 +197,7 @@ export function InteractiveGatewayDemo() {
               type="button"
               onClick={handleExecute}
               disabled={isExecuting}
-              className="w-full py-3 px-5 rounded-full bg-[#FF6B35] hover:bg-[#E55A25] text-white font-semibold text-xs shadow-2xs transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 px-5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold text-xs shadow-2xs transition-colors flex items-center justify-center gap-2"
             >
               {isExecuting ? (
                 <>
@@ -246,6 +251,10 @@ export function InteractiveGatewayDemo() {
                     <span className="text-white">{selectedModel.id}</span>
                   </div>
                   <div className="flex justify-between">
+                    <span className="text-[#A1A1AA]">x-spendguard-client:</span>
+                    <span className="text-white">{selectedProject.client}</span>
+                  </div>
+                  <div className="flex justify-between">
                     <span className="text-[#A1A1AA]">x-spendguard-project:</span>
                     <span className="text-white">{selectedProject.id}</span>
                   </div>
@@ -277,7 +286,7 @@ export function InteractiveGatewayDemo() {
               <span className="text-[#71717A]">Ready to route production workloads?</span>
               <Link
                 href="/register"
-                className="text-[#FF6B35] hover:underline font-semibold inline-flex items-center gap-1"
+                className="text-[#F97316] hover:underline font-semibold inline-flex items-center gap-1"
               >
                 <span>Deploy Gateway Keys</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -285,7 +294,7 @@ export function InteractiveGatewayDemo() {
             </div>
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

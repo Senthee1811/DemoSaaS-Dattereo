@@ -10,7 +10,7 @@
 ### Visual Thesis: *Quiet Financial Architecture*
 > SpendGuard AI is not a consumer AI chatbot or a generic SaaS dashboard. It is mission-critical financial and operational infrastructure for engineering teams managing hundreds of thousands of dollars in LLM API spend.
 >
-> The aesthetic balances **editorial rigor** (Source Serif 4, generous whitespace, warm ivory marketing surfaces) with **clinical financial accuracy** (pure white console canvas, 24px cards, hairline neutral borders `#E4E4E0`, tabular numbers, and surgical Dattreo orange `#FF6B35` accents).
+> The aesthetic balances **editorial rigor** (Source Serif 4, generous whitespace, warm ivory marketing surfaces) with **clinical financial accuracy** (pure white console canvas, 24px cards, hairline neutral borders `#E4E4E0`, tabular numbers, and surgical Dattreo orange `#F97316` accents).
 
 ### Interaction Thesis: *Sub-5ms Financial Precision & Tactile Confidence*
 > Every interaction communicates immediate clarity, safety, and operational control. Modals and drawers slide with restrained velocity (`cubic-bezier(0.16, 1, 0.3, 1)` in 240ms). Form fields provide real-time feedback without aggressive premature red error states. Sensitive operations (API key creation, budget cap updates, token revocations) employ explicit confirmations with tactile copy states.
@@ -23,10 +23,10 @@
 
 ```css
 /* Dattreo Brand Primaries */
---color-dattreo-orange: #FF6B35;
---color-dattreo-orange-hover: #E55A25;
---color-dattreo-orange-subtle: #FFF7F2;
---color-dattreo-orange-border: #FFD2C0;
+--color-dattreo-orange: #F97316;
+--color-dattreo-orange-hover: #EA580C;
+--color-dattreo-orange-subtle: #FFF0E5;
+--color-dattreo-orange-border: #FCD9B8;
 
 /* Authenticated Console Canvas (Steep Editorial Analytics) */
 --color-sg-canvas: #FFFFFF;
@@ -63,7 +63,7 @@
 --color-status-danger-border: #FECACA;
 
 /* Multi-Provider Chart Palette */
---color-chart-openai: #FF6B35;
+--color-chart-openai: #F97316;
 --color-chart-anthropic: #2563EB;
 --color-chart-gemini: #0D9488;
 --color-chart-aggregate: #7C3AED;
@@ -94,7 +94,7 @@ SpendGuard AI utilizes three specialized typographic families:
 | :--- | :--- | :--- | :--- |
 | **Content Cards** | 24px | `rounded-[24px]` | `border border-[#E4E4E0] bg-white shadow-2xs` |
 | **Small Cards / Modals** | 20px / 24px | `rounded-[20px]` / `rounded-[24px]` | `border border-[#E4E4E0] shadow-lg` |
-| **Form Inputs** | 16px | `rounded-2xl` | `border border-[#E4E4E0] focus:border-[#FF6B35]` |
+| **Form Inputs** | 16px | `rounded-2xl` | `border border-[#E4E4E0] focus:border-[#F97316]` |
 | **Interactive Buttons** | Pill | `rounded-full` | `font-medium text-xs sm:text-sm px-5 py-2.5` |
 | **Badges & Tags** | Pill | `rounded-full` | `text-[11px] font-semibold px-2.5 py-0.5` |
 | **Progress Trackers** | Pill | `rounded-full` | `h-2 bg-[#F3F3F0] overflow-hidden` |

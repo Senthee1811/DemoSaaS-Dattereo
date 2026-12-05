@@ -5,7 +5,8 @@ import { InlineAlert } from '@/components/ui/feedback';
 import { useQueryParam } from '@/lib/client-storage';
 import { errorMessage as toMessage } from '@/lib/types';
 import Link from 'next/link';
-import { ShieldCheck, ArrowRight, Mail, CircleCheck, Loader2, Lock, Eye, EyeOff, KeyRound } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, Mail, CircleCheck, Loader2, Lock, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { Tip } from '@/components/ui/tooltip';
 
 export default function ForgotPasswordPage() {
@@ -105,16 +106,9 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen bg-parchment-ivory flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {/* Brand Logo */}
-        <Link href="/" className="inline-flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white">
-            <ShieldCheck className="w-5 h-5 text-white" strokeWidth={2.2} />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-serif text-xl font-normal tracking-tight text-fg">
-              SpendGuard <span className="text-accent">AI</span>
-            </span>
-            <span className="text-caption font-mono text-fg-muted">by Dattreo</span>
-          </div>
+        <Link href="/" className="inline-flex items-center">
+          <Image src="/brand/logo-dark.png" alt="SpendGuard AI by Dattreo" width={2752} height={1536} className="h-14 w-auto dark:hidden" />
+          <Image src="/brand/logo-white.png" alt="SpendGuard AI by Dattreo" width={2752} height={1536} className="hidden h-14 w-auto dark:block" />
         </Link>
 
         <h2 className="mt-6 font-serif text-2xl sm:text-3xl font-normal tracking-tight text-fg">

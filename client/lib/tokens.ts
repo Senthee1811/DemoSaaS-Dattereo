@@ -7,16 +7,16 @@ import { providerForModel } from './providers';
 
 export const TOKENS = {
   colors: {
-    primaryOrange: '#FF6B35',
+    primaryOrange: '#F97316',
     primaryOrangeHover: '#E85520',
     primaryOrangeSubtle: '#FFF5F0',
     canvas: '#FBFBFA',
     surface: '#FFFFFF',
     surfaceMuted: '#F3F3F0',
-    textPrimary: '#18191B',
-    textSecondary: '#5F6368',
+    textPrimary: '#17191C',
+    textSecondary: '#777B86',
     textMuted: '#6B7280',
-    borderColor: '#E4E4E0',
+    borderColor: '#ECECEC',
 
     success: '#0D9488',
     successBg: '#F0FDF4',
@@ -26,7 +26,7 @@ export const TOKENS = {
     criticalBg: '#FEF2F2',
 
     chart: {
-      primary: '#FF6B35',
+      primary: '#F97316',
       blue: '#2563EB',
       teal: '#0D9488',
       purple: '#7C3AED',

@@ -16,11 +16,11 @@ export interface ChartTheme {
 const LIGHT: ChartTheme = {
   axis: '#6B7280',
   grid: '#ECECE8',
-  line: '#E4E4E0',
+  line: '#ECECEC',
   tooltipBg: '#FFFFFF',
-  tooltipBorder: '#E4E4E0',
-  tooltipFg: '#141413',
-  accent: '#FF6B35',
+  tooltipBorder: '#ECECEC',
+  tooltipFg: '#17191C',
+  accent: '#F97316',
 };
 
 function read(): ChartTheme {

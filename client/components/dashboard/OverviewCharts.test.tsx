@@ -26,7 +26,7 @@ const render_ = (scopeId = '') =>
         ]}
         pieData={[
           { name: 'openai/gpt-oss-120b', provider: 'GROQ', value: 0.0004, color: '#7C3AED' },
-          { name: 'gpt-4o-mini', provider: 'OPENAI', value: 0.0001, color: '#FF6B35' },
+          { name: 'gpt-4o-mini', provider: 'OPENAI', value: 0.0001, color: '#F97316' },
         ]}
         totalSpend={0.0005}
         onNavigateToPlayground={() => {}}

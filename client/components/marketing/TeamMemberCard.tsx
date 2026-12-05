@@ -25,7 +25,7 @@ export function TeamMemberCard({
       ? 'bg-emerald-500'
       : statusColor === 'amber'
       ? 'bg-amber-500'
-      : 'bg-[#FF6B35]';
+      : 'bg-[#F97316]';
 
   return (
     <div
@@ -33,7 +33,7 @@ export function TeamMemberCard({
     >
       <div className="relative w-8 h-8 rounded-full overflow-hidden border border-[#E8E8E8] flex-shrink-0 bg-[#FFF1EA]">
         {/* Fallback initials if image fails or while loading */}
-        <div className="w-full h-full flex items-center justify-center text-label font-bold text-[#FF6B35]">
+        <div className="w-full h-full flex items-center justify-center text-label font-bold text-[#F97316]">
           {name
             .split(' ')
             .map((n) => n[0])

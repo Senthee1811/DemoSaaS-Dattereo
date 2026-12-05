@@ -23,7 +23,7 @@ SpendGuard AI unifies two complementary, premium design languages under the **Da
 ### Direction A: Authenticated Application — Steep Editorial Analytics
 - **Visual Personality**: High-end editorial financial intelligence workspace rather than conventional SaaS dashboard chrome.
 - **Typography**: Refined serif display headings (Source Serif 4 / Georgia) combined with minimalist sans-serif interface typography (Inter) and monospace data tokens.
-- **Surfaces**: Pure crisp white (`#FFFFFF`) canvas, soft neutral secondary surfaces (`#F4F4F3`), and restrained warm Dattreo orange tints (`#FFF7F2`).
+- **Surfaces**: Pure crisp white (`#FFFFFF`) canvas, soft neutral secondary surfaces (`#F4F4F3`), and restrained warm Dattreo orange tints (`#FFF0E5`).
 - **Geometry**: 24px content card radius (`rounded-[24px]`), 16px small card/input radius (`rounded-2xl`), pill-shaped interactive buttons (`rounded-full`), hairline neutral borders (`#E4E4E0`), and subtle elevation.
 - **Data Visualizations**: Prominent spending summaries, compact budget utilization indicators, multi-model time-series velocity charts, structured provider cost tables, and tabular numerals (`tabular-nums`) across all financial figures.
 
@@ -36,17 +36,17 @@ SpendGuard AI unifies two complementary, premium design languages under the **Da
 
 ## 4. Dattreo Brand Palette Integration
 
-- **Primary Brand Orange**: `#FF6B35` (Dattreo Brand Orange)
-- **Primary Hover**: `#E55A25`
-- **Subtle Tint Surface**: `#FFF7F2` / `#FFF5F0`
-- **Hairline Border (Light)**: `#FFD2C0` (Warm Orange) / `#E4E4E0` (Neutral)
+- **Primary Brand Orange**: `#F97316` (Dattreo Brand Orange)
+- **Primary Hover**: `#EA580C`
+- **Subtle Tint Surface**: `#FFF0E5` / `#FFF5F0`
+- **Hairline Border (Light)**: `#FCD9B8` (Warm Orange) / `#E4E4E0` (Neutral)
 - **Neutral Canvas (Dashboard)**: `#FFFFFF`
 - **Parchment Canvas (Marketing)**: `#FAF8F5`
 - **Deep Inversion (Footer & Code Blocks)**: `#141413`
 - **Text Primary**: `#18191B`
 - **Text Secondary**: `#5F6368`
 - **Chart Model Palette**:
-  - GPT-4o: `#FF6B35` (Dattreo Orange)
+  - GPT-4o: `#F97316` (Dattreo Orange)
   - Claude 3.5 Sonnet: `#2563EB` (Cobalt Blue)
   - Gemini 1.5 Pro: `#0D9488` (Teal)
   - Other / Aggregated: `#7C3AED` (Purple)

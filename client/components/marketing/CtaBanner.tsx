@@ -3,16 +3,17 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Terminal, CheckCircle2 } from 'lucide-react';
+import { Reveal } from '@/components/ui/motion';
 
 export function CtaBanner() {
   return (
     <section className="w-full py-16 px-4 sm:px-6 lg:px-8 max-w-310 mx-auto">
-      <div className="rounded-card bg-inversion-dark border border-[#2A2A28] text-white p-8 sm:p-14 lg:p-16 shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
+      <Reveal className="rounded-card bg-inversion-dark border border-[#2A2A28] text-white p-8 sm:p-14 lg:p-16 shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
         <div className="max-w-3xl mx-auto text-center space-y-6">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#242422] border border-[#333330] text-xs font-mono text-[#D6D6D0]">
-            <Terminal className="w-3.5 h-3.5 text-[#FF6B35]" />
-            <span>npm install @spendguard/sdk · by Dattreo</span>
+            <Terminal className="w-3.5 h-3.5 text-[#F97316]" />
+            <span>Drop-in OpenAI-compatible endpoint · by Dattreo</span>
           </div>
 
           {/* Heading — Refined Serif */}
@@ -33,7 +34,7 @@ export function CtaBanner() {
             </div>
             <div className="p-3.5 rounded-menu bg-[#1B1B1A] border border-[#2A2A28]">
               <span className="text-caption font-mono text-[#888882] block uppercase">Over-Budget Mode</span>
-              <span className="text-sm font-mono font-bold text-[#FF6B35]">Fail-Closed HTTP 429</span>
+              <span className="text-sm font-mono font-bold text-[#F97316]">Fail-Closed HTTP 429</span>
             </div>
             <div className="p-3.5 rounded-menu bg-[#1B1B1A] border border-[#2A2A28]">
               <span className="text-caption font-mono text-[#888882] block uppercase">Key Storage</span>
@@ -45,7 +46,7 @@ export function CtaBanner() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
             <Link
               href="/register"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full text-sm font-semibold text-white bg-[#FF6B35] hover:bg-[#E55A25] transition-colors shadow-2xs"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full text-sm font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] transition-colors shadow-2xs"
             >
               <span>Create Organization</span>
               <ArrowRight className="w-4 h-4" />
@@ -62,20 +63,20 @@ export function CtaBanner() {
           {/* Operational Guarantees */}
           <div className="pt-4 flex flex-wrap items-center justify-center gap-6 text-xs text-[#888882] font-sans">
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#FF6B35]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#F97316]" />
               Zero prompt retention
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#FF6B35]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#F97316]" />
               Drop-in OpenAI SDK compatible
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#FF6B35]" />
-              14-day full feature trial
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#F97316]" />
+              Free during this beta
             </span>
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, ArrowRight, Lock, Mail, Loader2, Eye, EyeOff } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, Lock, Mail, Loader2, Eye, EyeOff } from 'lucide-react';
 import { readApiError, saveSession } from '@/lib/auth-fetch';
 import { useQueryParam } from '@/lib/client-storage';
 import { InlineAlert } from '@/components/ui/feedback';
@@ -71,16 +72,9 @@ export default function LoginPage() {
     <div className="min-h-screen bg-parchment-ivory flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {/* Brand Logo */}
-        <Link href="/" className="inline-flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white">
-            <ShieldCheck className="w-5 h-5 text-white" strokeWidth={2.2} />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-serif text-xl font-normal tracking-tight text-fg">
-              SpendGuard <span className="text-accent">AI</span>
-            </span>
-            <span className="text-caption font-mono text-fg-muted">by Dattreo</span>
-          </div>
+        <Link href="/" className="inline-flex items-center">
+          <Image src="/brand/logo-dark.png" alt="SpendGuard AI by Dattreo" width={2752} height={1536} className="h-14 w-auto dark:hidden" />
+          <Image src="/brand/logo-white.png" alt="SpendGuard AI by Dattreo" width={2752} height={1536} className="hidden h-14 w-auto dark:block" />
         </Link>
 
         <h2 className="mt-6 font-serif text-2xl sm:text-3xl font-normal tracking-tight text-fg">

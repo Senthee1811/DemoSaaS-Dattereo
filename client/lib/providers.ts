@@ -34,7 +34,7 @@ export const PROVIDERS = [
     keyPlaceholder: 'sk-proj-...',
     icon: siOpenai,
     modelPattern: /^(gpt|o\d)/,
-    chartShades: ['#FF6B35', '#FB923C', '#F97316', '#EA580C'],
+    chartShades: ['#F97316', '#FB923C', '#F97316', '#EA580C'],
   },
   {
     id: 'ANTHROPIC',

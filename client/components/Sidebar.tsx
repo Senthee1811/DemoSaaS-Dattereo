@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useStoredUser } from '@/lib/client-storage';
 import {
   LayoutDashboard,
@@ -12,7 +13,6 @@ import {
   BellRing,
   Network,
   Users,
-  ShieldCheck,
   CreditCard,
   X,
   CircleHelp,
@@ -131,17 +131,9 @@ export function Sidebar({
       }`}>
         {/* Brand Header */}
         <div className="h-16 px-4 border-b border-line flex items-center justify-between shrink-0">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-menu bg-accent flex items-center justify-center text-white shadow-xs">
-              <ShieldCheck className="w-4 h-4 text-white" strokeWidth={2.4} />
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 leading-none">
-                <span className="font-serif font-medium tracking-tight text-fg text-sm">SpendGuard</span>
-                <Badge mono className="uppercase tracking-wider">AI</Badge>
-              </div>
-              <span className="text-caption text-fg-muted font-mono mt-0.5">by Dattreo</span>
-            </div>
+          <Link href="/" className="flex items-center">
+            <Image src="/brand/logo-dark.png" alt="SpendGuard AI by Dattreo" width={2752} height={1536} className="h-9 w-auto dark:hidden" />
+            <Image src="/brand/logo-white.png" alt="SpendGuard AI by Dattreo" width={2752} height={1536} className="hidden h-9 w-auto dark:block" />
           </Link>
 
           {/* Close button on mobile */}

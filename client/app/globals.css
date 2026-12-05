@@ -6,7 +6,7 @@
  * 1. Steep Editorial Analytics (Dashboard): Refined serif display titles, minimalist sans-serif
  *    interface elements, 24px card radii, 16px input radii, pill-shaped buttons (rounded-full).
  * 2. Anthropic Editorial (Marketing): Warm parchment canvas (#FAF8F5), oat secondary surfaces,
- *    refined serif headlines (48-68px), hairline dividers (#E5E0D8), near-black footer (#141413).
+ *    refined serif headlines (48-68px), hairline dividers (#ECECEC), near-black footer (#17191C).
  */
 
 @theme {
@@ -48,21 +48,21 @@
   --text-label--line-height: 1.4;
 
   /* === Core Dattreo Brand Palette === */
-  --color-dattreo-orange: #FF6B35;
-  --color-dattreo-orange-hover: #E55A25;
-  --color-dattreo-orange-subtle: #FFF7F2;
-  --color-dattreo-orange-border: #FFD2C0;
+  --color-dattreo-orange: #F97316;
+  --color-dattreo-orange-hover: #EA580C;
+  --color-dattreo-orange-subtle: #FFF0E5;
+  --color-dattreo-orange-border: #FCD9B8;
 
   /* === Backward-compatible sg tokens === */
-  --color-sg-primary: #FF6B35;
-  --color-sg-primary-hover: #E55A25;
-  --color-sg-primary-subtle: #FFF7F2;
-  --color-sg-primary-border: #FFD2C0;
+  --color-sg-primary: #F97316;
+  --color-sg-primary-hover: #EA580C;
+  --color-sg-primary-subtle: #FFF0E5;
+  --color-sg-primary-border: #FCD9B8;
 
   /* === Surfaces & Backgrounds === */
 
   /* === Anthropic Parchment Palette === */
-  --color-inversion-dark: #141413;
+  --color-inversion-dark: #17191C;
 
   /* === High-Contrast Text === */
 
@@ -71,7 +71,7 @@
   /* === Accessible Semantic Statuses === */
 
   /* === Multi-Provider FinOps Charts === */
-  --color-sg-chart-primary: #FF6B35;
+  --color-sg-chart-primary: #F97316;
   --color-sg-chart-secondary: #2563EB;
   --color-sg-chart-tertiary: #0D9488;
   --color-sg-chart-quaternary: #7C3AED;
@@ -163,21 +163,31 @@
 :root,
 .theme-light {
   color-scheme: light;
-  --sg-canvas: #FBFBFA;
-  --sg-surface: #FFFFFF;
-  --sg-surface-subtle: #FAF8F5;
-  --sg-surface-muted: #F3F3F0;
-  --sg-fg: #141413;
-  --sg-fg-secondary: #5F6368;
-  /* #6B7280 not #80868B: the old value is 3.69:1 on white, under the 4.5:1 WCAG AA floor for
-     the caption/label sizes it's used at. This reads 4.83:1 while staying visually "muted". */
+  /*
+   * Neutral palette unified 2026-12-04 on Steep's own Ink/White/Mist/Fog/Slate/Border set (the
+   * "DESIGN REFERENCE OVERRIDE" mandate's mandatory brand colors) across BOTH the marketing site
+   * and the authenticated app, replacing the two previously-separate "Anthropic parchment"
+   * (marketing) and "Steep analytics" (dashboard) neutral sets — one shared palette so the two
+   * surfaces read as one product. Orange stays the brand accent; Steep's own peach/sienna accent
+   * is not used anywhere.
+   */
+  --sg-canvas: #FAFAFB;        /* Fog */
+  --sg-surface: #FFFFFF;       /* White */
+  --sg-surface-subtle: #F2F2F3; /* Mist */
+  --sg-surface-muted: #F2F2F3;  /* Mist (same value: the mandate gives one mid-surface gray) */
+  --sg-fg: #17191C;            /* Ink */
+  --sg-fg-secondary: #777B86;  /* Slate */
+  /* Not Slate: kept at the pre-existing #6B7280 for the smallest (caption/label) sizes, since that
+     value is specifically proven >=4.5:1 on white (see the AA-floor math this comment replaced);
+     Slate alone (~3.85:1) would fail WCAG AA at those sizes. A deliberate, documented exception
+     to the mandate's minimal neutral list for accessibility, not a silent deviation. */
   --sg-fg-muted: #6B7280;
-  --sg-line: #E4E4E0;
-  --sg-line-strong: #E5E0D8;
-  --sg-accent: #FF6B35;
-  --sg-accent-hover: #E55A25;
-  --sg-accent-subtle: #FFF7F2;
-  --sg-accent-border: #FFD2C0;
+  --sg-line: #ECECEC;          /* Border */
+  --sg-line-strong: #D9D9DA;   /* Derived: one step darker than Border; the mandate gives a single border value */
+  --sg-accent: #F97316;
+  --sg-accent-hover: #EA580C;
+  --sg-accent-subtle: #FFF0E5;
+  --sg-accent-border: #FCD9B8; /* Derived: between Soft Orange and Deep Orange; no border shade was specified */
   --sg-success: #0D9488;
   --sg-success-bg: #F0FDF4;
   --sg-success-border: #BBF7D0;
@@ -190,15 +200,15 @@
   --sg-info: #2563EB;
   --sg-info-bg: #EFF6FF;
   --sg-info-border: #BFDBFE;
-  --sg-code: #141413;
+  --sg-code: #17191C;
   --sg-code-fg: #ECECE8;
   --sg-overlay: rgb(0 0 0 / 0.4);
   /* Chart palette (read by lib/chart-theme.ts) */
   --sg-chart-axis: #6B7280;
-  --sg-chart-grid: #ECECE8;
+  --sg-chart-grid: #ECECEC;
   --sg-chart-tooltip-bg: #FFFFFF;
-  --sg-chart-tooltip-border: #E4E4E0;
-  --sg-chart-tooltip-fg: #141413;
+  --sg-chart-tooltip-border: #ECECEC;
+  --sg-chart-tooltip-fg: #17191C;
 }
 
 .dark {
@@ -212,10 +222,12 @@
   --sg-fg-muted: #8C8C86;
   --sg-line: #33332F;
   --sg-line-strong: #3A3A36;
-  --sg-accent: #FF7A47;
-  --sg-accent-hover: #FF8A5C;
-  --sg-accent-subtle: #3A2418;
-  --sg-accent-border: #6B3A22;
+  /* Lightened variants of the new #F97316/#EA580C accent for dark backgrounds; the mandate
+     specifies light-mode values only, so these are derived, not separately specified. */
+  --sg-accent: #FB923C;
+  --sg-accent-hover: #FDBA74;
+  --sg-accent-subtle: #3A2410;
+  --sg-accent-border: #7C3F12;
   --sg-success: #2DD4BF;
   --sg-success-bg: #0F2A26;
   --sg-success-border: #1F4D45;
@@ -238,22 +250,23 @@
   --sg-chart-tooltip-fg: #ECECE8;
 }
 
-/* The marketing site is designed light-only: it keeps light tokens inside .dark */
+/* The marketing site is designed light-only: it keeps light tokens inside .dark.
+   Same unified neutral set as the :root block above (Steep's Ink/White/Mist/Fog/Slate/Border). */
 .dark .theme-light {
   color-scheme: light;
-  --sg-canvas: #FBFBFA;
+  --sg-canvas: #FAFAFB;
   --sg-surface: #FFFFFF;
-  --sg-surface-subtle: #FAF8F5;
-  --sg-surface-muted: #F3F3F0;
-  --sg-fg: #141413;
-  --sg-fg-secondary: #5F6368;
+  --sg-surface-subtle: #F2F2F3;
+  --sg-surface-muted: #F2F2F3;
+  --sg-fg: #17191C;
+  --sg-fg-secondary: #777B86;
   --sg-fg-muted: #6B7280;
-  --sg-line: #E4E4E0;
-  --sg-line-strong: #E5E0D8;
-  --sg-accent: #FF6B35;
-  --sg-accent-hover: #E55A25;
-  --sg-accent-subtle: #FFF7F2;
-  --sg-accent-border: #FFD2C0;
+  --sg-line: #ECECEC;
+  --sg-line-strong: #D9D9DA;
+  --sg-accent: #F97316;
+  --sg-accent-hover: #EA580C;
+  --sg-accent-subtle: #FFF0E5;
+  --sg-accent-border: #FCD9B8;
   --sg-success: #0D9488;
   --sg-success-bg: #F0FDF4;
   --sg-success-border: #BBF7D0;
@@ -263,15 +276,15 @@
   --sg-critical: #DC2626;
   --sg-critical-bg: #FEF2F2;
   --sg-critical-border: #FECACA;
-  --sg-code: #141413;
+  --sg-code: #17191C;
 }
 
 @layer base {
   :root {
-    --primary-orange: #FF6B35;
-    --text-primary: #18191B;
-    --text-secondary: #5F6368;
-    --border-color: #E4E4E0;
+    --primary-orange: #F97316;
+    --text-primary: #17191C;
+    --text-secondary: #777B86;
+    --border-color: #ECECEC;
   }
 
   body {

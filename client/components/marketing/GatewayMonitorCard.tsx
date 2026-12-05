@@ -77,7 +77,7 @@ export function GatewayMonitorCard() {
       {/* Top Header */}
       <div className="flex items-center justify-between pb-3.5 border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-control bg-[#222222] border border-white/10 flex items-center justify-center text-[#FF6B35]">
+          <div className="w-7 h-7 rounded-control bg-[#222222] border border-white/10 flex items-center justify-center text-[#F97316]">
             <Cpu className="w-4 h-4" />
           </div>
           <div>
@@ -114,7 +114,7 @@ export function GatewayMonitorCard() {
             <div
               key={i}
               style={{ height: `${height}%` }}
-              className="flex-1 rounded-full bg-gradient-to-t from-[#FF6B35]/60 to-[#FF8A4C] transition-all duration-300"
+              className="flex-1 rounded-full bg-gradient-to-t from-[#F97316]/60 to-[#FF8A4C] transition-all duration-300"
             />
           ))}
         </div>
@@ -122,8 +122,8 @@ export function GatewayMonitorCard() {
 
       {/* Status Line */}
       <div className="flex items-center gap-2 mb-3 px-1 text-xs text-white/80">
-        <div className="w-2 h-2 rounded-full bg-[#FF6B35] animate-ping" />
-        <span className="font-medium text-[#FF8A4C]">AI Analyzing Usage Pattern...</span>
+        <div className="w-2 h-2 rounded-full bg-[#F97316] animate-ping" />
+        <span className="font-medium text-[#FF8A4C]">Streaming Live Requests...</span>
       </div>
 
       {/* Request Log Line */}
@@ -143,14 +143,14 @@ export function GatewayMonitorCard() {
       {/* Bottom Row */}
       <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs text-white/70 font-medium">
-          <Layers className="w-3.5 h-3.5 text-[#FF6B35]" />
+          <Layers className="w-3.5 h-3.5 text-[#F97316]" />
           <span>4 Active Projects</span>
         </div>
 
         <button
           type="button"
           onClick={handleSimulateRequest}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[#FF6B35] hover:bg-[#FF8A4C] text-white text-[11.5px] font-semibold shadow-md shadow-[#FF6B35]/30 hover:scale-[1.02] active:scale-[0.98] transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[#F97316] hover:bg-[#FF8A4C] text-white text-[11.5px] font-semibold shadow-md shadow-[#F97316]/30 hover:scale-[1.02] active:scale-[0.98] transition-all"
         >
           <span>Simulate Next Request</span>
           <ArrowUpRight className="w-3.5 h-3.5" />
